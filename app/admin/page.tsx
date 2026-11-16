@@ -232,8 +232,9 @@ async function AdminOverview() {
         <div className="panel">
           <h2>Abonnements qui expirent bientôt ({expiringSoon.length})</h2>
           <p className="muted" style={{ fontSize: "0.85rem", marginTop: -6, marginBottom: 14 }}>
-            Échéance dans les 14 prochains jours (ou déjà dépassée), triés du
-            plus urgent au moins urgent.
+            Échéance dans les 14 prochains jours (ou dépassée depuis 20 jours
+            au plus), triés du plus urgent au moins urgent. Les abonnements
+            expirés depuis plus longtemps restent sur la fiche du client.
           </p>
           <div className="table-wrap">
             <table className="data">

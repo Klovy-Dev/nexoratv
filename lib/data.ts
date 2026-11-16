@@ -437,9 +437,12 @@ export interface UpcomingExpirySubscription {
  * Abonnements actifs dont l'échéance tombe dans les `days` prochains jours
  * (inclut ceux déjà expirés mais encore marqués actifs — les plus urgents à
  * relancer), tous clients confondus, triés du plus proche au plus lointain.
+ * Ceux expirés depuis plus de `maxOverdueDays` jours sortent de la liste :
+ * rien n'est supprimé, l'abonnement reste en base et sur la fiche du client.
  */
 export async function subscriptionsExpiringSoon(
   days = 14,
+  maxOverdueDays = 20,
 ): Promise<UpcomingExpirySubscription[]> {
   return (await sql`
     SELECT s.id, s.user_id, u.name AS user_name, u.email AS user_email,
@@ -449,6 +452,7 @@ export async function subscriptionsExpiringSoon(
     WHERE s.status = 'active'
       AND s.expires_at IS NOT NULL
       AND s.expires_at <= (CURRENT_DATE + ${days}::int)
+      AND s.expires_at >= (CURRENT_DATE - ${maxOverdueDays}::int)
     ORDER BY s.expires_at ASC
   `) as unknown as UpcomingExpirySubscription[];
 }
