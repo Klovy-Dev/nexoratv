@@ -59,7 +59,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 25;
+const SCHEMA_VERSION = 26;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -518,6 +518,12 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
     )
   `;
   await raw`CREATE INDEX IF NOT EXISTS idx_advent_openings_year ON advent_openings (year, day)`;
+  // v26 : bons du calendrier 2026 prolongés jusqu'au 31/12/2027 (ceux déjà
+  // distribués avaient l'ancienne échéance du 31/01/2027).
+  await raw`
+    UPDATE gift_vouchers SET expires_on = '2027-12-31'
+    WHERE source = 'advent' AND expires_on = '2027-01-31'
+  `;
 
   await raw`
     INSERT INTO app_meta (key, value)

@@ -5,6 +5,8 @@ import {
   ADVENT,
   adventAdminStats,
   adventBoxDates,
+  adventSeasonLabels,
+  adventVouchersUntil,
   adventDays,
   adventToday,
 } from "@/lib/advent";
@@ -52,6 +54,7 @@ export default async function AdminAdventPage({
     Number.isInteger(asked) && asked >= 2024 && asked <= 2100 ? asked : today.year;
   const isCurrentYear = year === today.year;
   const boxDates = adventBoxDates(year);
+  const labels = adventSeasonLabels(year);
 
   const [days, stats, offers, catalog, unitCost, vouchers] = await Promise.all([
     adventDays(year),
@@ -89,15 +92,15 @@ export default async function AdminAdventPage({
           </h2>
           <p className="muted">
             Du {boxDates[0]} au {boxDates[ADVENT.lastDay - 1]} (une case par jour ;
-            date de départ réglable dans <code>ADVENT.startDates</code>,{" "}
+            dates réglables dans <code>ADVENT.seasons</code>,{" "}
             <code>lib/advent.ts</code>), chaque client ayant un abonnement
             actif (payant, non suspendu, non expiré — essais exclus) ouvre une case
             par jour dans l&apos;onglet « Calendrier de l&apos;avent » de son{" "}
             <Link href="/profil?onglet=avent">profil</Link> et reçoit un{" "}
             <strong>bon cadeau nominatif</strong>, valable jusqu&apos;au{" "}
-            {formatDate(ADVENT.voucherValidUntil(year))}.{" "}
+            {formatDate(adventVouchersUntil(year))}.{" "}
             {ADVENT.allowCatchUp
-              ? `Les cases des jours passés restent ouvrables jusqu'au ${boxDates[ADVENT.lastDay - 1]}.`
+              ? `Les cases déjà sorties restent ouvrables jusqu'au ${labels.openUntil}.`
               : "Seule la case du jour peut être ouverte."}
           </p>
           <ul className="muted" style={{ margin: "10px 0 0 20px" }}>

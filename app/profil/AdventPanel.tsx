@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   ADVENT,
   adventBoxDates,
+  adventSeasonLabels,
   adventOpeningsForUser,
   hasActiveSubscription,
   type AdventToday,
@@ -43,6 +44,7 @@ export default async function AdventPanel({
   const active = today.phase === "active";
   const available = vouchers.filter((v) => v.status === "available").length;
   const boxDates = adventBoxDates(today.year);
+  const labels = adventSeasonLabels(today.year);
 
   return (
     <div className="advent">
@@ -52,10 +54,11 @@ export default async function AdventPanel({
           Du {boxDates[0]} au {boxDates[ADVENT.lastDay - 1]}, une nouvelle case
           chaque jour, et dans chaque case un bon cadeau : des mois offerts ou une
           remise sur votre prochain abonnement. Case 24, le gros cadeau : 1 an
-          offert pour 1 an acheté !
+          offert pour 1 an acheté ! Vos bons sont valables jusqu&apos;au{" "}
+          {labels.vouchersUntil}.
           {active &&
             (ADVENT.allowCatchUp
-              ? ` Vous avez manqué un jour ? Les cases passées restent ouvrables jusqu'au ${boxDates[ADVENT.lastDay - 1]}.`
+              ? ` Vous avez manqué un jour ? Les cases déjà sorties restent ouvrables jusqu'au ${labels.openUntil}.`
               : " Attention : seule la case du jour peut être ouverte.")}
         </p>
         {opened.length > 0 && (
@@ -81,7 +84,7 @@ export default async function AdventPanel({
             <select
               name="avent_jour"
               className="select"
-              defaultValue={testDay ?? (today.phase === "active" ? today.day : 1)}
+              defaultValue={testDay ?? (today.phase === "active" ? Math.min(today.day, ADVENT.lastDay) : 1)}
               aria-label="Jour simulé"
             >
               {Array.from({ length: ADVENT.lastDay }, (_, i) => (

@@ -20,18 +20,26 @@ import { describeVoucher, type VoucherKind, type VoucherSpec } from "@/lib/vouch
 export const ADVENT = {
   lastDay: 24,
   /**
-   * Date d'ouverture de la case 1, par année (AAAA-MM-JJ). Année absente =
-   * 1er décembre. 2026 : lancement en retard, cases 1 à 24 du 7 au 30 décembre.
+   * Réglages par année (dates AAAA-MM-JJ, heure de Paris). Année absente =
+   * valeurs par défaut :
+   *   start        : sortie de la case 1 (défaut 1er décembre) ; ensuite une
+   *                  nouvelle case par jour pendant 24 jours ;
+   *   openUntil    : dernier jour où les cases déjà sorties restent ouvrables
+   *                  (défaut : jour de sortie de la case 24) ;
+   *   vouchersUntil: fin de validité des bons (défaut : 31 janvier suivant).
+   * L'onglet reste visible jusqu'à la plus tardive de ces deux dates.
    */
-  startDates: { 2026: "2026-12-07" } as Record<number, string>,
+  seasons: {
+    // Lancement en retard : cases du 7 au 30 décembre 2026, ouvrables et
+    // bons valables jusqu'au 31 décembre 2027.
+    2026: { start: "2026-12-07", openUntil: "2027-12-31", vouchersUntil: "2027-12-31" },
+  } as Record<number, { start?: string; openUntil?: string; vouchersUntil?: string }>,
   /**
    * true : les cases des jours passés restent ouvrables (un client qui
    * découvre le calendrier le 10 peut rattraper les jours 1 à 9).
    * false : seule la case du jour s'ouvre, les jours manqués sont perdus.
    */
   allowCatchUp: true,
-  /** les bons expirent le 31 janvier suivant (fin de la période des fêtes) */
-  voucherValidUntil: (year: number) => `${year + 1}-01-31`,
 } as const;
 
 export interface AdventDaySpec extends VoucherSpec {
@@ -85,7 +93,10 @@ export type AdventPhase = "upcoming" | "active" | "ended" | "off";
 export interface AdventToday {
   /** année du calendrier (celle de son mois de décembre) */
   year: number;
-  /** numéro de la case du jour (1 à 24) ; 0 avant le départ, 25 après la fin */
+  /**
+   * numéro de la case sortie aujourd'hui (1 à 24) ; 0 avant le départ,
+   * 25 une fois toutes les cases sorties
+   */
   day: number;
   phase: AdventPhase;
 }
@@ -104,18 +115,55 @@ function parisDayMs(now: Date): number {
   return Date.UTC(get("year"), get("month") - 1, get("day"));
 }
 
-/** Date d'ouverture de la case 1 de l'année `year` (minuit UTC, en ms). */
+const fmtDay = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
+const fmtFull = new Intl.DateTimeFormat("fr-FR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const isoMs = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
+const msIso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+const label = (f: Intl.DateTimeFormat, ms: number) => f.format(new Date(ms)).replace(/^1 /, "1er ");
+
+/** Date de sortie de la case 1 de l'année `year` (minuit UTC, en ms). */
 function startMs(year: number): number {
-  const iso = ADVENT.startDates[year] ?? `${year}-12-01`;
-  return Date.parse(`${iso}T00:00:00Z`);
+  return isoMs(ADVENT.seasons[year]?.start ?? `${year}-12-01`);
 }
 
-/** Date d'ouverture de chaque case, ex. « 7 décembre » (24 libellés). */
+/** Dernier jour où les cases déjà sorties peuvent être ouvertes (ms). */
+function openUntilMs(year: number): number {
+  const set = ADVENT.seasons[year]?.openUntil;
+  return set ? isoMs(set) : startMs(year) + (ADVENT.lastDay - 1) * DAY_MS;
+}
+
+/** Fin de validité des bons cadeaux de l'année `year` (AAAA-MM-JJ). */
+export function adventVouchersUntil(year: number): string {
+  return ADVENT.seasons[year]?.vouchersUntil ?? `${year + 1}-01-31`;
+}
+
+/** Dernier jour où l'onglet est affiché aux clients (ms). */
+function visibleUntilMs(year: number): number {
+  return Math.max(openUntilMs(year), isoMs(adventVouchersUntil(year)));
+}
+
+/** Date de sortie de chaque case, ex. « 7 décembre » (24 libellés). */
 export function adventBoxDates(year: number): string[] {
-  const fmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
   return Array.from({ length: ADVENT.lastDay }, (_, i) =>
-    fmt.format(new Date(startMs(year) + i * DAY_MS)).replace(/^1 /, "1er "),
+    label(fmtDay, startMs(year) + i * DAY_MS),
   );
+}
+
+/** Libellés de dates pour l'affichage (ex. « 31 décembre 2027 »). */
+export function adventSeasonLabels(year: number) {
+  const until = openUntilMs(year);
+  return {
+    /** jusqu'à quand on peut ouvrir les cases déjà sorties */
+    openUntil: label(until - startMs(year) > 300 * DAY_MS ? fmtFull : fmtDay, until),
+    openUntilIso: msIso(until),
+    /** fin de validité des bons */
+    vouchersUntil: label(fmtFull, isoMs(adventVouchersUntil(year))),
+  };
 }
 
 /** État du calendrier aujourd'hui (heure de Paris). */
@@ -123,17 +171,36 @@ export function adventToday(now = new Date()): AdventToday {
   const today = parisDayMs(now);
   const calYear = new Date(today).getUTCFullYear();
   const month = new Date(today).getUTCMonth() + 1;
-  // En janvier, on est encore dans le calendrier de l'année précédente
-  // (onglet visible jusqu'à la fin de validité des bons).
-  const year = month === 1 ? calYear - 1 : calYear;
-  const box = Math.floor((today - startMs(year)) / DAY_MS) + 1;
+  // Le calendrier de l'année précédente garde la main tant que ses cases
+  // sont ouvrables (ex. 2026 jusqu'au 31/12/2027), puis, avant la première
+  // case de l'année en cours, tant qu'il reste visible (bons valables).
+  const prev = calYear - 1;
+  let year = calYear;
+  if (
+    today <= openUntilMs(prev) ||
+    (today < startMs(calYear) && today <= visibleUntilMs(prev))
+  ) {
+    year = prev;
+  }
 
+  // Saison recouverte par la précédente (ex. 2027, dont les cases tomberaient
+  // pendant la prolongation de 2026) : pas de calendrier cette année-là.
+  if (startMs(year) <= openUntilMs(year - 1)) return { year, day: 0, phase: "off" };
+
+  const box = Math.floor((today - startMs(year)) / DAY_MS) + 1;
   if (box < 1) {
     return { year, day: 0, phase: month >= 11 ? "upcoming" : "off" };
   }
   if (box <= ADVENT.lastDay) return { year, day: box, phase: "active" };
-  const validUntil = Date.parse(`${ADVENT.voucherValidUntil(year)}T00:00:00Z`);
-  return { year, day: ADVENT.lastDay + 1, phase: today <= validUntil ? "ended" : "off" };
+  // Toutes les cases sont sorties : encore ouvrables jusqu'à openUntil.
+  if (ADVENT.allowCatchUp && today <= openUntilMs(year)) {
+    return { year, day: ADVENT.lastDay + 1, phase: "active" };
+  }
+  return {
+    year,
+    day: ADVENT.lastDay + 1,
+    phase: today <= visibleUntilMs(year) ? "ended" : "off",
+  };
 }
 
 /**
@@ -305,7 +372,7 @@ export async function openAdventDay(
            percent, amount_cents, expires_on)
         SELECT user_id, ${code}, 'advent', ${content.title}, ${content.kind},
                ${content.minMonths}, ${content.bonusMonths}, ${content.percent},
-               ${content.amountCents}, ${ADVENT.voucherValidUntil(year)}::date
+               ${content.amountCents}, ${adventVouchersUntil(year)}::date
         FROM opened
       `;
       break;

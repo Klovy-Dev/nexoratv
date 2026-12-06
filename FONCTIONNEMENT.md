@@ -176,8 +176,9 @@ Onglets : **Mes abonnements** (identifiants, échéance), **Mes commandes**
 ### Calendrier de l'avent (ajouté 2026-12)
 
 - `lib/advent.ts` : 24 cases, une par jour à partir de la date de départ
-  (`ADVENT.startDates`, 1er décembre par défaut ; 2026 : du 7 au 30
-  décembre), heure de Paris. L'admin peut simuler n'importe quel jour
+  (`ADVENT.seasons`, 1er décembre par défaut ; 2026 : du 7 au 30
+  décembre, cases ouvrables et bons valables jusqu'au 31/12/2027 — la
+  saison 2027, recouverte, n'a donc pas lieu), heure de Paris. L'admin peut simuler n'importe quel jour
   (`/profil?onglet=avent&avent_jour=N`) et réinitialiser ses cases de test. Onglet
   **Calendrier de l'avent** dans `/profil`. Seuls les clients avec un
   abonnement actif (non suspendu, non expiré, hors essai) peuvent ouvrir
@@ -185,7 +186,7 @@ Onglets : **Mes abonnements** (identifiants, échéance), **Mes commandes**
   `/commander`. L'admin le voit toute l'année et peut ouvrir les cases pour
   tester.
 - Chaque case donne un **bon cadeau** nominatif (`gift_vouchers`,
-  `lib/vouchers.ts`), valable jusqu'au 31 janvier suivant, utilisable sur
+  `lib/vouchers.ts`), valable jusqu'au 31 janvier suivant par défaut (`vouchersUntil`), utilisable sur
   une commande payante (nouvel abonnement ou prolongation) d'une durée
   minimale, un bon par commande :
   - `bonus` : X mois offerts pour Y mois achetés. Le client paie plein tarif ;
