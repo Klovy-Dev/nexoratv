@@ -194,6 +194,8 @@ export interface Order {
   paid_at: string | null;
   /** crédit de parrainage déduit du prix affiché, réservé sur cette commande */
   credit_applied_cents: number;
+  /** remise d'un bon cadeau, déjà déduite de price_cents */
+  voucher_discount_cents: number;
   created_at: string;
   decided_at: string | null;
 }

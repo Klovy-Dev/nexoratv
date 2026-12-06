@@ -7,6 +7,8 @@ import SubmitButton from "@/components/SubmitButton";
 import { formatPrice } from "@/lib/validation";
 import { offerPriceCents, type FormState } from "@/lib/types";
 import { LockIcon } from "@/components/icons";
+import VoucherPicker from "@/components/VoucherPicker";
+import { voucherDiscountCents, type UsableVoucher } from "@/lib/voucher-format";
 
 const initial: FormState = {};
 
@@ -29,20 +31,27 @@ export default function OrderPageForm({
   offer,
   paypalEnabled,
   bitcoinEnabled,
+  vouchers = [],
 }: {
   offer: OrderStepOffer;
   paypalEnabled: boolean;
   bitcoinEnabled: boolean;
+  /** bons cadeaux du client applicables à cette offre */
+  vouchers?: UsableVoucher[];
 }) {
   const [state, action] = useActionState(createOrderAction, initial);
   const [screens, setScreens] = useState<number>(offer.included_screens || 1);
   const [paymentMethod, setPaymentMethod] = useState<"stripe" | "paypal" | "bitcoin">("stripe");
 
   const showScreens = offer.kind === "line" && offer.allow_screens;
-  const total = useMemo(
+  const [voucherId, setVoucherId] = useState<number>(vouchers[0]?.id ?? 0);
+  const listPrice = useMemo(
     () => offerPriceCents(offer, showScreens ? screens : offer.included_screens),
     [offer, screens, showScreens],
   );
+  const voucher = vouchers.find((v) => v.id === voucherId);
+  const discount = voucher ? voucherDiscountCents(voucher, listPrice) : 0;
+  const total = listPrice - discount;
 
   const screenChoices: number[] = [];
   for (let n = offer.included_screens || 1; n <= (offer.max_screens || 5); n++) {
@@ -142,6 +151,15 @@ export default function OrderPageForm({
         />
       </div>
 
+      {!isFree && (
+        <VoucherPicker
+          id="order-voucher"
+          vouchers={vouchers}
+          value={voucherId}
+          onChange={setVoucherId}
+        />
+      )}
+
       {(paypalEnabled || bitcoinEnabled) && !isFree && (
         <div className="form-group">
           <label>Moyen de paiement</label>
@@ -193,6 +211,18 @@ export default function OrderPageForm({
         </div>
       )}
 
+      {discount > 0 && (
+        <div className="order-total order-total-sub">
+          <span>Bon cadeau {voucher?.code}</span>
+          <span>-{formatPrice(discount)}</span>
+        </div>
+      )}
+      {voucher?.kind === "bonus" && (
+        <div className="order-total order-total-sub">
+          <span>Bon cadeau {voucher.code}</span>
+          <span>+{voucher.bonusMonths} mois offerts</span>
+        </div>
+      )}
       <div className="order-total">
         <span>Total à régler</span>
         <strong>{formatPrice(total)}</strong>

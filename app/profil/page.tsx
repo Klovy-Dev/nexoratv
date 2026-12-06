@@ -35,6 +35,10 @@ import ProfilTabs, { type ProfilTab } from "./ProfilTabs";
 import ContestPanel from "./ContestPanel";
 import RenewForm, { type RenewOffer } from "./RenewForm";
 import { contestPhase } from "@/lib/contest";
+import { adventTestToday, adventToday } from "@/lib/advent";
+import AdventPanel from "./AdventPanel";
+import { bonusPlan, offerMonths, usableVouchersForUser } from "@/lib/vouchers";
+import { voucherAppliesTo } from "@/lib/voucher-format";
 import { cancelOrderAction, resumeOrderPaymentAction } from "@/actions/order-actions";
 import ConfirmSubmit from "@/components/ConfirmSubmit";
 import SubmitButton from "@/components/SubmitButton";
@@ -86,17 +90,33 @@ export default async function ProfilPage({
   // Prolongation sur les mêmes identifiants GoldenOTT : offres payantes du
   // même type (ligne / MAG / code), hors essais.
   const canRenew = !ORDERS_DISABLED && goldenottConfigured();
-  const renewableOffers = canRenew
+  const [renewableOffers, renewCatalog] = canRenew
     ? await (async () => {
         const [offers, catalog] = await Promise.all([
           listOffers(true),
           loadGoldenottCatalog(),
         ]);
-        return offers.filter(
-          (o) => !isTrialPackage(catalog, o.goldenott_package_id) && o.price_cents > 0,
-        );
+        return [
+          offers.filter(
+            (o) => !isTrialPackage(catalog, o.goldenott_package_id) && o.price_cents > 0,
+          ),
+          catalog,
+        ] as const;
       })()
-    : [];
+    : ([[], null] as const);
+  // Bons cadeaux utilisables sur une prolongation.
+  const usableVouchers = canRenew ? await usableVouchersForUser(user.id) : [];
+  const voucherIdsFor = (packageId: number): number[] => {
+    if (!renewCatalog) return [];
+    const months = offerMonths(renewCatalog, packageId);
+    return usableVouchers
+      .filter(
+        (v) =>
+          voucherAppliesTo(v, months) &&
+          (v.kind !== "bonus" || bonusPlan(renewCatalog, packageId, v.bonusMonths)),
+      )
+      .map((v) => v.id);
+  };
   const renewingSubIds = new Set(
     orders
       .filter(
@@ -251,6 +271,7 @@ export default async function ProfilPage({
                     pending={renewingSubIds.has(sub.id)}
                     paypalEnabled={paypalEnabled}
                     bitcoinEnabled={bitcoinEnabled}
+                    vouchers={usableVouchers}
                     offers={renewableOffers
                       .filter((o) => o.kind === kind)
                       .map(
@@ -267,6 +288,7 @@ export default async function ProfilPage({
                             o,
                             sub.screens ?? o.included_screens,
                           ),
+                          voucher_ids: voucherIdsFor(o.goldenott_package_id),
                         }),
                       )
                       // Par nombre d'écrans, puis du moins cher au plus cher.
@@ -442,8 +464,36 @@ export default async function ProfilPage({
     </>
   );
 
+  // Calendrier de l'avent : visible pendant l'ouverture des cases puis jusqu'à
+  // la fin de validité des bons ; l'admin le voit toute
+  // l'année pour préparer / tester.
+  // Mode test admin : ?avent_jour=N simule le jour d'ouverture de la case N.
+  const adventTestDay =
+    user.role === "admin" && typeof params.avent_jour === "string"
+      ? adventTestToday(Number(params.avent_jour))
+      : null;
+  const advent = adventTestDay ?? adventToday();
+  const showAdvent =
+    advent.phase === "active" || advent.phase === "ended" || user.role === "admin";
+
   const tabs: ProfilTab[] = [
     { id: "abonnements", label: "Mes abonnements", content: subsPanel },
+    ...(showAdvent
+      ? [
+          {
+            id: "avent",
+            label: "🎄 Calendrier de l'avent",
+            content: (
+              <AdventPanel
+                userId={user.id}
+                isAdmin={user.role === "admin"}
+                today={advent}
+                testDay={adventTestDay?.day}
+              />
+            ),
+          },
+        ]
+      : []),
     {
       id: "commandes",
       label: "Mes commandes",

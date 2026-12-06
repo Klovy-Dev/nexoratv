@@ -173,6 +173,37 @@ Onglets : **Mes abonnements** (identifiants, échéance), **Mes commandes**
 - Visible côté client dans `/profil` → onglet **Parrainage** (code, lien à
   copier, solde, historique).
 
+### Calendrier de l'avent (ajouté 2026-12)
+
+- `lib/advent.ts` : 24 cases, une par jour à partir de la date de départ
+  (`ADVENT.startDates`, 1er décembre par défaut ; 2026 : du 7 au 30
+  décembre), heure de Paris. L'admin peut simuler n'importe quel jour
+  (`/profil?onglet=avent&avent_jour=N`) et réinitialiser ses cases de test. Onglet
+  **Calendrier de l'avent** dans `/profil`. Seuls les clients avec un
+  abonnement actif (non suspendu, non expiré, hors essai) peuvent ouvrir
+  les cases ; les autres voient le calendrier verrouillé avec un lien vers
+  `/commander`. L'admin le voit toute l'année et peut ouvrir les cases pour
+  tester.
+- Chaque case donne un **bon cadeau** nominatif (`gift_vouchers`,
+  `lib/vouchers.ts`), valable jusqu'au 31 janvier suivant, utilisable sur
+  une commande payante (nouvel abonnement ou prolongation) d'une durée
+  minimale, un bon par commande :
+  - `bonus` : X mois offerts pour Y mois achetés. Le client paie plein tarif ;
+    après l'activation, `applyVoucherAfterFulfillment` prolonge l'abonnement
+    sur GoldenOTT avec la combinaison de forfaits la moins chère en crédits.
+    Un échec est signalé sur Discord et rejouable depuis `/admin/avent`.
+  - `percent` / `amount` : remise déduite de `price_cents` à la commande
+    (`voucher_discount_cents` garde la trace), au moins 1 € reste à payer.
+  - Bon réservé = `order_id` vers une commande en cours ; commande supprimée
+    ou annulée → bon de nouveau disponible. Utilisé = `used_at`.
+- Contenu par défaut des 24 cases : `ADVENT_PLAN` (`lib/advent.ts`), modifiable
+  case par case dans `/admin/avent` (table `advent_days`), qui affiche la
+  marge de chaque bon (prix payé − crédits GoldenOTT au coût moyen des achats
+  saisis en comptabilité) et liste les bons de tous les clients.
+- Ouvertures dans `advent_openings` (une par client / année / jour) ;
+  ouverture + création du bon en une seule requête, donc pas de double bon.
+  `ADVENT.allowCatchUp` règle le rattrapage des jours passés.
+
 ## 8. Espace admin (`/admin`, rôle `admin` uniquement)
 
 - `/admin` : tableau de bord (nombre de clients, abonnements actifs,

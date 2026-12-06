@@ -10,6 +10,8 @@ import { bitcoinConfigured } from "@/lib/bitcoin";
 import { ORDERS_DISABLED } from "@/lib/orders-maintenance";
 import { formatPrice } from "@/lib/validation";
 import OrderPageForm from "./OrderPageForm";
+import { bonusPlan, offerMonths, usableVouchersForUser } from "@/lib/vouchers";
+import { voucherAppliesTo } from "@/lib/voucher-format";
 import type { ProviderKind } from "@/lib/types";
 import { CheckIcon, LockIcon, BoltIcon, ChatIcon } from "@/components/icons";
 
@@ -61,6 +63,16 @@ export default async function OrderStepPage({
     (await hasUsedTrial(user.id, trialPackageIds(catalog)));
   const referral = await referralInfo(user.id);
   const isFreeOffer = offer.price_cents === 0;
+
+  // Bons cadeaux du client applicables à cette offre (jamais sur un essai).
+  const months = offerMonths(catalog, offer.goldenott_package_id);
+  const vouchers = isTrialPackage(catalog, offer.goldenott_package_id)
+    ? []
+    : (await usableVouchersForUser(user.id)).filter(
+        (v) =>
+          voucherAppliesTo(v, months) &&
+          (v.kind !== "bonus" || bonusPlan(catalog, offer.goldenott_package_id, v.bonusMonths)),
+      );
 
   return (
     <section className="order-step">
@@ -114,6 +126,7 @@ export default async function OrderStepPage({
                   </div>
                 )}
                 <OrderPageForm
+                  vouchers={vouchers}
                   offer={{
                     id: offer.id,
                     title: offer.title,

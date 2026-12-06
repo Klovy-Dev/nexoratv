@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { BoltIcon, CheckIcon, UsersIcon, ReceiptIcon, TagIcon, TvIcon, BookIcon, LogIcon, ChartIcon } from "@/components/icons";
+import { BoltIcon, CheckIcon, UsersIcon, ReceiptIcon, TagIcon, TvIcon, BookIcon, LogIcon, ChartIcon, GiftIcon } from "@/components/icons";
 
 const LINKS = [
   { href: "/admin/dashboard", label: "Dashboard", icon: BoltIcon },
@@ -11,6 +11,7 @@ const LINKS = [
   { href: "/admin/commandes", label: "Commandes", icon: ReceiptIcon },
   { href: "/admin/offres", label: "Offres", icon: TagIcon },
   { href: "/admin/concours", label: "Concours", icon: CheckIcon },
+  { href: "/admin/avent", label: "Calendrier de l'avent", icon: GiftIcon },
   { href: "/admin/comptabilite", label: "Comptabilité", icon: ChartIcon },
   { href: "/admin/playlist", label: "Playlists MAC", icon: TvIcon },
   { href: "/admin/tuto", label: "Page Tuto", icon: BookIcon },

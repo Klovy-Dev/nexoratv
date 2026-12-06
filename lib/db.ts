@@ -59,7 +59,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 24;
+const SCHEMA_VERSION = 25;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -450,6 +450,74 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
   await raw`ALTER TABLE iptv_orders ADD COLUMN IF NOT EXISTS btc_quoted_at TIMESTAMPTZ`;
   await raw`ALTER TABLE iptv_orders ADD COLUMN IF NOT EXISTS btc_txid TEXT`;
   await raw`CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_btc_txid ON iptv_orders (btc_txid) WHERE btc_txid IS NOT NULL`;
+
+  /* ---------- Calendrier de l'avent (lib/advent.ts) ---------- */
+
+  // Bons cadeaux (lib/vouchers.ts) : nominatifs, à usage unique, utilisables
+  // sur une commande payante (nouvel abonnement ou prolongation).
+  //   kind 'bonus'   : achat d'au moins min_months mois → bonus_months offerts
+  //   kind 'percent' : -percent % sur une commande d'au moins min_months mois
+  //   kind 'amount'  : -amount_cents sur une commande d'au moins min_months mois
+  // Réservé = order_id pointe vers une commande en cours ; la commande
+  // supprimée (abandon, refus) remet order_id à NULL → bon de nouveau
+  // disponible. Utilisé = used_at renseigné (commande activée).
+  await raw`
+    CREATE TABLE IF NOT EXISTS gift_vouchers (
+      id            SERIAL PRIMARY KEY,
+      user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      code          TEXT NOT NULL UNIQUE,
+      source        TEXT NOT NULL DEFAULT 'advent',
+      title         TEXT NOT NULL,
+      kind          TEXT NOT NULL CHECK (kind IN ('bonus', 'percent', 'amount')),
+      min_months    SMALLINT NOT NULL DEFAULT 1,
+      bonus_months  SMALLINT NOT NULL DEFAULT 0,
+      percent       SMALLINT NOT NULL DEFAULT 0,
+      amount_cents  INTEGER NOT NULL DEFAULT 0,
+      expires_on    DATE NOT NULL,
+      order_id      INTEGER REFERENCES iptv_orders(id) ON DELETE SET NULL,
+      used_at       TIMESTAMPTZ,
+      -- bon 'bonus' : mois réellement ajoutés sur GoldenOTT (reprise après échec)
+      bonus_applied_months SMALLINT NOT NULL DEFAULT 0,
+      note          TEXT NOT NULL DEFAULT '',
+      created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await raw`CREATE INDEX IF NOT EXISTS idx_gift_vouchers_user ON gift_vouchers (user_id)`;
+  await raw`CREATE INDEX IF NOT EXISTS idx_gift_vouchers_order ON gift_vouchers (order_id)`;
+  // Remise d'un bon déduite du prix de la commande (price_cents est déjà net).
+  await raw`ALTER TABLE iptv_orders ADD COLUMN IF NOT EXISTS voucher_discount_cents INTEGER NOT NULL DEFAULT 0`;
+
+  // Contenu de chaque case, saisi depuis /admin/avent (une ligne par année et
+  // par jour ; jour non saisi = plan recommandé, cf. ADVENT_PLAN).
+  await raw`
+    CREATE TABLE IF NOT EXISTS advent_days (
+      year         SMALLINT NOT NULL,
+      day          SMALLINT NOT NULL CHECK (day BETWEEN 1 AND 24),
+      title        TEXT NOT NULL DEFAULT '',
+      message      TEXT NOT NULL DEFAULT '',
+      kind         TEXT NOT NULL CHECK (kind IN ('bonus', 'percent', 'amount')),
+      min_months   SMALLINT NOT NULL DEFAULT 1,
+      bonus_months SMALLINT NOT NULL DEFAULT 0,
+      percent      SMALLINT NOT NULL DEFAULT 0,
+      amount_cents INTEGER NOT NULL DEFAULT 0,
+      updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (year, day)
+    )
+  `;
+  // Cases ouvertes : une seule fois par client, par année et par jour, avec
+  // le bon cadeau généré à l'ouverture.
+  await raw`
+    CREATE TABLE IF NOT EXISTS advent_openings (
+      user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      year       SMALLINT NOT NULL,
+      day        SMALLINT NOT NULL,
+      voucher_code TEXT,
+      message    TEXT NOT NULL DEFAULT '',
+      opened_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (user_id, year, day)
+    )
+  `;
+  await raw`CREATE INDEX IF NOT EXISTS idx_advent_openings_year ON advent_openings (year, day)`;
 
   await raw`
     INSERT INTO app_meta (key, value)

@@ -14,6 +14,7 @@ import { sendOrderAcceptedEmail, sendProvisioningFailedAlert } from "@/lib/order
 import { notifyOrderWebhook } from "@/lib/discord-webhook";
 import { formatPrice } from "@/lib/validation";
 import type { OrderView } from "@/lib/types";
+import { applyVoucherAfterFulfillment } from "@/lib/vouchers";
 
 /**
  * Provisioning automatique déclenché par le webhook Stripe une fois le
@@ -112,6 +113,8 @@ async function fulfillRenewal(order: OrderView): Promise<void> {
     SET status = 'fulfilled', subscription_id = ${sub.id}, decided_at = now()
     WHERE id = ${order.id}
   `;
+  // Bon cadeau : marqué utilisé, mois offerts ajoutés à la suite.
+  await applyVoucherAfterFulfillment(order.id, sub.id, await loadGoldenottCatalog(), "stripe");
   await sendOrderAcceptedEmail({
     customerName: order.user_name,
     customerEmail: order.user_email,
@@ -168,6 +171,9 @@ async function fulfillNewOrder(order: OrderView): Promise<void> {
     );
     return;
   }
+
+  // Bon cadeau : marqué utilisé, mois offerts ajoutés à la suite.
+  await applyVoucherAfterFulfillment(order.id, subscriptionId, catalog, "stripe");
 
   const newSub = order.kind === "line" ? await subscriptionById(subscriptionId) : null;
 

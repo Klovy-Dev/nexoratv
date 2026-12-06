@@ -7,6 +7,8 @@ import SubmitButton from "@/components/SubmitButton";
 import { LockIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/validation";
 import type { FormState } from "@/lib/types";
+import VoucherPicker from "@/components/VoucherPicker";
+import { voucherDiscountCents, type UsableVoucher } from "@/lib/voucher-format";
 
 const initial: FormState = {};
 
@@ -18,6 +20,8 @@ export interface RenewOffer {
   screens: number;
   /** prix pour ce nombre d'écrans */
   total_cents: number;
+  /** bons cadeaux du client applicables à cette durée */
+  voucher_ids: number[];
 }
 
 type Method = "stripe" | "paypal" | "bitcoin";
@@ -28,17 +32,21 @@ export default function RenewForm({
   pending,
   paypalEnabled,
   bitcoinEnabled,
+  vouchers = [],
 }: {
   subId: number;
   offers: RenewOffer[];
   pending: boolean;
   paypalEnabled: boolean;
   bitcoinEnabled: boolean;
+  vouchers?: UsableVoucher[];
 }) {
   const [open, setOpen] = useState(false);
   const [state, action] = useActionState(createRenewalOrderAction, initial);
   const [offerId, setOfferId] = useState<number>(offers[0]?.id ?? 0);
   const [paymentMethod, setPaymentMethod] = useState<Method>("stripe");
+  // -1 = choix automatique du premier bon applicable
+  const [voucherId, setVoucherId] = useState<number>(-1);
 
   if (pending) {
     return (
@@ -50,6 +58,11 @@ export default function RenewForm({
   if (offers.length === 0) return null;
 
   const selected = offers.find((o) => o.id === offerId) ?? offers[0];
+  const applicable = vouchers.filter((v) => selected.voucher_ids.includes(v.id));
+  const voucher =
+    voucherId === -1 ? applicable[0] : applicable.find((v) => v.id === voucherId);
+  const discount = voucher ? voucherDiscountCents(voucher, selected.total_cents) : 0;
+  const total = selected.total_cents - discount;
 
   return (
     <div style={{ marginTop: 14 }}>
@@ -91,6 +104,13 @@ export default function RenewForm({
               actuelle.
             </p>
           </div>
+
+          <VoucherPicker
+            id={`renew-voucher-${subId}`}
+            vouchers={applicable}
+            value={voucher ? voucher.id : 0}
+            onChange={setVoucherId}
+          />
 
           {(paypalEnabled || bitcoinEnabled) && (
             <div className="form-group">
@@ -146,9 +166,21 @@ export default function RenewForm({
             </div>
           )}
 
+          {discount > 0 && (
+            <div className="order-total order-total-sub">
+              <span>Bon cadeau {voucher?.code}</span>
+              <span>-{formatPrice(discount)}</span>
+            </div>
+          )}
+          {voucher?.kind === "bonus" && (
+            <div className="order-total order-total-sub">
+              <span>Bon cadeau {voucher.code}</span>
+              <span>+{voucher.bonusMonths} mois offerts</span>
+            </div>
+          )}
           <div className="order-total">
             <span>Total à régler</span>
-            <strong>{formatPrice(selected.total_cents)}</strong>
+            <strong>{formatPrice(total)}</strong>
           </div>
 
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -162,7 +194,7 @@ export default function RenewForm({
                     : "Redirection vers Stripe…"
               }
             >
-              Payer {formatPrice(selected.total_cents)}
+              Payer {formatPrice(total)}
             </SubmitButton>
             <button
               type="button"

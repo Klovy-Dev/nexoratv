@@ -38,6 +38,34 @@ import { stripe, stripeConfigured } from "@/lib/stripe";
 import { isMac, normalizeMac, str } from "@/lib/validation";
 import { sendOrderAcceptedEmail, sendOrderRejectedEmail } from "@/lib/order-mail";
 import { offerPriceCents, type FormState, type PaymentProvider } from "@/lib/types";
+import {
+  applyVoucherAfterFulfillment,
+  checkVoucherForOrder,
+  releaseVoucher,
+  reserveVoucher,
+} from "@/lib/vouchers";
+import type { GoldenottCatalog } from "@/lib/goldenott-catalog";
+
+/**
+ * Bon cadeau choisi par le client (champ `voucher_id`, facultatif) : vérifie
+ * qu'il s'applique à cette commande et renvoie la remise à déduire.
+ */
+async function voucherForOrder(
+  formData: FormData,
+  userId: number,
+  catalog: GoldenottCatalog,
+  packageId: number,
+  priceCents: number,
+): Promise<{ voucherId: number; discountCents: number } | { error: string }> {
+  const voucherId = Number(formData.get("voucher_id")) || 0;
+  if (!voucherId) return { voucherId: 0, discountCents: 0 };
+  if (priceCents <= 0) {
+    return { error: "Un bon cadeau ne s'utilise que sur une offre payante." };
+  }
+  const check = await checkVoucherForOrder({ voucherId, userId, catalog, packageId, priceCents });
+  if (!check.ok) return { error: check.error };
+  return { voucherId, discountCents: check.discountCents };
+}
 
 /**
  * Ouvre une session Stripe Checkout pour une commande déjà enregistrée
@@ -240,25 +268,43 @@ export async function createOrderAction(
     return { fieldErrors: ["Vous avez déjà une commande en attente pour cette offre."] };
   }
 
+  // Bon cadeau éventuel (remise déduite du prix ; les mois offerts, eux,
+  // sont ajoutés après l'activation).
+  const voucher = await voucherForOrder(
+    formData,
+    user.id,
+    catalog,
+    offer.goldenott_package_id,
+    isTrial ? 0 : priceCents,
+  );
+  if ("error" in voucher) return { fieldErrors: [voucher.error] };
+  const netPriceCents = priceCents - voucher.discountCents;
+
   // Crédit de parrainage disponible : réservé tout de suite (restitué si la
   // commande est annulée / refusée / abandonnée), déduit du montant Stripe.
-  const creditApplied = await reserveReferralCredit(user.id, priceCents);
-  const chargeCents = priceCents - creditApplied;
+  const creditApplied = await reserveReferralCredit(user.id, netPriceCents);
+  const chargeCents = netPriceCents - creditApplied;
 
   const rows = (await sql`
     INSERT INTO iptv_orders
       (user_id, offer_id, kind, title, price_cents, package_id, template_id,
        dns_domain_id, max_connections, is_adult, want_adult, want_french, no_adult, mac,
-       customer_note, status, credit_applied_cents, payment_provider)
+       customer_note, status, credit_applied_cents, payment_provider, voucher_discount_cents)
     VALUES
-      (${user.id}, ${offer.id}, ${offer.kind}, ${offer.title}, ${priceCents},
+      (${user.id}, ${offer.id}, ${offer.kind}, ${offer.title}, ${netPriceCents},
        ${offer.goldenott_package_id}, ${offer.goldenott_template_id},
        ${offer.dns_domain_id}, ${screens}, ${offer.is_adult}, ${wantAdult},
        ${wantFrench}, ${noAdult}, ${offer.kind === "mag" ? mac : null}, ${customerNote},
-       'awaiting_payment', ${creditApplied}, ${paymentMethod})
+       'awaiting_payment', ${creditApplied}, ${paymentMethod}, ${voucher.discountCents})
     RETURNING id
   `) as unknown as { id: number }[];
   const orderId = rows[0].id;
+
+  if (voucher.voucherId && !(await reserveVoucher(voucher.voucherId, user.id, orderId))) {
+    await sql`DELETE FROM iptv_orders WHERE id = ${orderId}`;
+    await releaseReferralCredit(user.id, creditApplied);
+    return { fieldErrors: ["Ce bon cadeau est déjà utilisé sur une autre commande."] };
+  }
 
   // Offre à 0 € (ex. essai gratuit) : rien à payer, donc rien à envoyer au
   // fournisseur de paiement. Stripe accepte un Checkout Session à 0 € (il
@@ -353,25 +399,40 @@ export async function createRenewalOrderAction(
   }
 
   const title = `Renouvellement — ${sub.label}`;
-  const creditApplied = await reserveReferralCredit(user.id, priceCents);
-  const chargeCents = priceCents - creditApplied;
+  const voucher = await voucherForOrder(
+    formData,
+    user.id,
+    catalog,
+    offer.goldenott_package_id,
+    priceCents,
+  );
+  if ("error" in voucher) return { fieldErrors: [voucher.error] };
+  const netPriceCents = priceCents - voucher.discountCents;
+  const creditApplied = await reserveReferralCredit(user.id, netPriceCents);
+  const chargeCents = netPriceCents - creditApplied;
 
   const rows = (await sql`
     INSERT INTO iptv_orders
       (user_id, offer_id, kind, title, price_cents, package_id, template_id,
        dns_domain_id, max_connections, is_adult, renew_sub_id, customer_note, status,
-       credit_applied_cents, payment_provider)
+       credit_applied_cents, payment_provider, voucher_discount_cents)
     VALUES
       (${user.id}, ${offer.id}, ${offer.kind},
-       ${title}, ${priceCents},
+       ${title}, ${netPriceCents},
        ${offer.goldenott_package_id}, ${offer.goldenott_template_id},
        ${offer.dns_domain_id}, ${screens},
        ${offer.is_adult}, ${subId},
        ${str(formData.get("customer_note")).slice(0, 500)}, 'awaiting_payment',
-       ${creditApplied}, ${paymentMethod})
+       ${creditApplied}, ${paymentMethod}, ${voucher.discountCents})
     RETURNING id
   `) as unknown as { id: number }[];
   const orderId = rows[0].id;
+
+  if (voucher.voucherId && !(await reserveVoucher(voucher.voucherId, user.id, orderId))) {
+    await sql`DELETE FROM iptv_orders WHERE id = ${orderId}`;
+    await releaseReferralCredit(user.id, creditApplied);
+    return { fieldErrors: ["Ce bon cadeau est déjà utilisé sur une autre commande."] };
+  }
 
   // Cf. createOrderAction : rien à payer, on ne sollicite aucun fournisseur.
   if (chargeCents <= 0) {
@@ -446,6 +507,7 @@ export async function cancelOrderAction(formData: FormData): Promise<void> {
   if (rows[0]?.credit_applied_cents) {
     await releaseReferralCredit(user.id, rows[0].credit_applied_cents);
   }
+  if (rows.length > 0) await releaseVoucher(orderId);
   revalidatePath("/profil");
   revalidatePath("/admin/commandes");
   redirect("/profil");
@@ -544,6 +606,7 @@ export async function approveOrderAction(
           admin_note = ${str(formData.get("admin_note"))}, decided_at = now()
       WHERE id = ${orderId}
     `;
+    await applyVoucherAfterFulfillment(orderId, sub.id, await loadGoldenottCatalog(), me.email);
     await sendOrderAcceptedEmail({
       customerName: order.user_name,
       customerEmail: order.user_email,
@@ -610,6 +673,8 @@ export async function approveOrderAction(
       WHERE id = ${orderId}
     `;
   }
+
+  await applyVoucherAfterFulfillment(orderId, provisioned.subscriptionId, catalog, me.email);
 
   const newSub =
     order.kind === "line" ? await subscriptionById(provisioned.subscriptionId) : null;

@@ -2275,3 +2275,148 @@ a.dash-now:hover { border-color: var(--accent); }
   .btn { translate: none; }
   .card, .plan-card, .docs-card { transform: none !important; }
 }
+
+/* ---------- Calendrier de l'avent (profil) ---------- */
+.advent-hero {
+  position: relative; overflow: hidden;
+  padding: 24px 26px; border-radius: var(--radius);
+  border: 1px solid rgba(var(--accent-rgb), 0.35);
+  background:
+    radial-gradient(circle at 12% 20%, rgba(255, 255, 255, 0.08) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 30%, rgba(255, 255, 255, 0.07) 0 2px, transparent 3px),
+    radial-gradient(circle at 45% 80%, rgba(255, 255, 255, 0.06) 0 2px, transparent 3px),
+    radial-gradient(circle at 92% 75%, rgba(255, 255, 255, 0.08) 0 2px, transparent 3px),
+    linear-gradient(135deg, rgba(var(--accent-rgb), 0.22), rgba(35, 193, 125, 0.12));
+  margin-bottom: 20px;
+}
+.advent-hero h2 { font-size: 1.5rem; margin-bottom: 8px; }
+.advent-hero p { color: var(--text-muted); font-size: 0.95rem; }
+.advent-hero .advent-hero-stats { color: var(--text); font-weight: 700; margin-top: 10px; }
+
+.advent-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+@media (max-width: 720px) { .advent-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 420px) { .advent-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } }
+
+.advent-case {
+  position: relative;
+  aspect-ratio: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), border-color 0.2s var(--ease), background 0.2s var(--ease);
+}
+.advent-num {
+  font-family: var(--font-display), "Bricolage Grotesque", sans-serif;
+  font-size: clamp(1.4rem, 4vw, 2rem); font-weight: 800; line-height: 1;
+}
+.advent-sub { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+
+.advent-ready {
+  border-color: rgba(var(--accent-rgb), 0.55);
+  background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.28), rgba(var(--accent-rgb), 0.08));
+}
+.advent-ready .advent-sub { color: #ffb3ab; }
+.advent-ready:hover { transform: translateY(-3px) rotate(-1deg); border-color: var(--accent); }
+.advent-today { box-shadow: 0 0 0 2px var(--accent), 0 10px 30px -10px rgba(var(--accent-rgb), 0.7); }
+.advent-today.advent-ready { animation: advent-pulse 2.2s ease-in-out infinite; }
+@keyframes advent-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+
+.advent-opened {
+  background: rgba(35, 193, 125, 0.08);
+  border-color: rgba(35, 193, 125, 0.35);
+}
+.advent-opened .advent-num { color: #8fe6c1; }
+.advent-opened .advent-sub { color: #8fe6c1; }
+.advent-opened:hover { border-color: var(--success); }
+
+.advent-locked, .advent-missed { cursor: not-allowed; }
+.advent-locked { background: var(--bg-soft); }
+.advent-locked .advent-num { color: var(--text-muted); }
+.advent-missed { opacity: 0.4; }
+
+.advent-modal-backdrop {
+  position: fixed; inset: 0; z-index: 1000;
+  display: grid; place-items: center; padding: 16px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+}
+.advent-modal {
+  width: 100%; max-width: 440px;
+  background: var(--surface);
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
+  border-radius: var(--radius);
+  padding: 28px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.advent-modal.fresh { animation: advent-pop 0.45s var(--ease); }
+@keyframes advent-pop {
+  0% { transform: scale(0.7) rotate(-4deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.advent-modal-day {
+  display: inline-block; margin-bottom: 8px;
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent);
+}
+.advent-modal h3 { font-size: 1.4rem; margin-bottom: 10px; }
+.advent-modal-msg { color: var(--text-muted); white-space: pre-line; margin-bottom: 18px; overflow-wrap: anywhere; }
+.advent-modal-credit {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 14px; margin-bottom: 18px;
+  border-radius: var(--radius-sm);
+  background: rgba(35, 193, 125, 0.1);
+  border: 1px solid rgba(35, 193, 125, 0.35);
+}
+.advent-modal-credit strong { font-size: 1.6rem; color: #8fe6c1; }
+.advent-modal-credit span { font-size: 0.85rem; color: var(--text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .advent-today.advent-ready, .advent-modal.fresh { animation: none; }
+}
+
+/* ---------- Bons cadeaux ---------- */
+.order-total.order-total-sub { padding: 10px 18px; margin: 4px 0 8px; border-style: dashed; }
+.order-total.order-total-sub span:last-child { color: var(--success); font-weight: 700; max-width: none; }
+.advent-voucher {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 16px; margin-bottom: 12px;
+  border-radius: var(--radius-sm);
+  border: 2px dashed rgba(var(--accent-rgb), 0.55);
+  background: rgba(var(--accent-rgb), 0.08);
+}
+.advent-voucher-label {
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--accent);
+}
+.advent-voucher strong { font-size: 1.05rem; line-height: 1.35; }
+.advent-voucher-code { display: flex; align-items: center; gap: 8px; }
+.advent-voucher-code code {
+  font-size: 1.05rem; font-weight: 800; letter-spacing: 0.08em;
+  padding: 4px 10px; border-radius: 6px; background: var(--bg-soft);
+}
+.advent-voucher-meta { font-size: 0.78rem; color: var(--text-muted); }
+.advent-case .advent-sub { text-align: center; padding: 0 4px; line-height: 1.2; }
+.margin-ok { color: var(--success); font-weight: 700; }
+.margin-bad { color: var(--danger); font-weight: 700; }
+.advent-test {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 16px; margin: 16px 0;
+  border: 1px dashed rgba(255, 176, 46, 0.5);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 176, 46, 0.07);
+}
+.advent-test .muted { font-size: 0.85rem; }
+.advent-test-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.advent-test-row .select { width: auto; min-width: 150px; }

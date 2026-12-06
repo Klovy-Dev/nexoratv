@@ -153,6 +153,18 @@ export function CheckIcon({ size = 24, className }: Props) {
   );
 }
 
+export function GiftIcon({ size = 24, className }: Props) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden {...stroke}>
+      <rect x="3" y="8" width="18" height="4" rx="1" />
+      <path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8" />
+      <path d="M12 8v13" />
+      <path d="M12 8S10.5 3.5 8 4.2C6.2 4.7 6.6 8 12 8z" />
+      <path d="M12 8s1.5-4.5 4-3.8C17.8 4.7 17.4 8 12 8z" />
+    </svg>
+  );
+}
+
 export function ChartIcon({ size = 24, className }: Props) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden {...stroke}>
