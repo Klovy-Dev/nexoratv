@@ -13,6 +13,7 @@ const PROTECTED = ["/profil", "/admin"];
 const MAINTENANCE_ALLOW = [
   "/connexion",
   "/maintenance",
+  "/newsletter",
   "/api",
   "/apk",
   "/latest.apk",

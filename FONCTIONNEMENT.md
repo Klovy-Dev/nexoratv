@@ -261,6 +261,23 @@ Onglets : **Mes abonnements** (identifiants, échéance), **Mes commandes**
   prendre effet en production (les Server/Edge Functions embarquent les
   variables au déploiement).
 
+## 11 bis. Newsletter (e-mails promotionnels)
+
+`lib/newsletter.ts`, admin `/admin/newsletter`.
+- **Consentement (RGPD)** : `users.marketing_opt_in`, jamais pré-coché. Case
+  facultative à l'inscription, carte « Offres & nouveautés » dans le profil
+  (onglet Paramètres du compte). Les comptes existants ne sont pas inscrits.
+- **Désinscription** : lien signé (HMAC `AUTH_SECRET`, sans connexion)
+  `/newsletter/desinscription?u=…&t=…` dans chaque e-mail, plus les en-têtes
+  `List-Unsubscribe` / `List-Unsubscribe-Post` (bouton « Se désabonner » de
+  Gmail / Outlook) vers `POST /api/newsletter/unsubscribe`.
+- **Campagnes** : objet, aperçu, titre, texte (Markdown léger, `{prenom}` /
+  `{nom}`), bouton facultatif, public (tous les inscrits, abonnés actifs,
+  anciens clients, sans abonnement). Aperçu, e-mail de test, envoi par lots
+  de 100 (API batch Resend), `newsletter_sends` évite les doublons et
+  permet de reprendre un envoi interrompu.
+- **Site de dev** : envoi limité aux comptes admin inscrits.
+
 ## 11. E-mails
 
 `lib/mail.ts` (envoi via Resend, `RESEND_API_KEY`) + gabarits dans

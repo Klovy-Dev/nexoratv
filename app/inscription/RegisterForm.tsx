@@ -97,6 +97,26 @@ export default function RegisterForm({
           </label>
         </div>
 
+        {/* Consentement newsletter : facultatif, jamais pré-coché (RGPD). */}
+        <div
+          className="form-group"
+          style={{ display: "flex", gap: 10, alignItems: "flex-start" }}
+        >
+          <input
+            type="checkbox"
+            id="newsletter"
+            name="newsletter"
+            style={{ marginTop: 5 }}
+          />
+          <label
+            htmlFor="newsletter"
+            style={{ fontWeight: 400, color: "var(--text-muted)" }}
+          >
+            Je souhaite recevoir les offres, promotions et nouveautés NexoraTV
+            par e-mail (désinscription en un clic à tout moment).
+          </label>
+        </div>
+
         {refCode && <input type="hidden" name="ref" value={refCode} />}
         {contestCode && <input type="hidden" name="concours" value={contestCode} />}
 

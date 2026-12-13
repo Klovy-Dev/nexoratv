@@ -72,6 +72,50 @@ export async function sendEmail({
   }
 }
 
+export interface BatchEmail {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+  /** en-têtes supplémentaires (ex. List-Unsubscribe) */
+  headers?: Record<string, string>;
+}
+
+/**
+ * Envoi groupé via l'API Resend (100 e-mails max par appel). Renvoie le
+ * nombre d'e-mails acceptés ; lève une erreur si Resend refuse le lot.
+ * Sans RESEND_API_KEY : rien n'est envoyé, les destinataires sont journalisés.
+ */
+export async function sendEmailBatch(emails: BatchEmail[]): Promise<number> {
+  if (emails.length === 0) return 0;
+  if (emails.length > 100) throw new Error("sendEmailBatch : 100 e-mails maximum par lot.");
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.MAIL_FROM ?? "NexoraTV <onboarding@resend.dev>";
+  if (!apiKey) {
+    console.log(`[mail] RESEND_API_KEY absent — lot NON envoyé (${emails.length}) : ${emails[0].subject}`);
+    return emails.length;
+  }
+  const res = await fetch("https://api.resend.com/emails/batch", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(
+      emails.map((e) => ({
+        from,
+        to: e.to,
+        subject: e.subject,
+        html: e.html,
+        text: e.text,
+        ...(e.headers ? { headers: e.headers } : {}),
+      })),
+    ),
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`Resend (lot) a répondu ${res.status} : ${detail}`);
+  }
+  return emails.length;
+}
+
 /** URL publique de l'application (pour construire des liens dans les e-mails). */
 export async function appOrigin(): Promise<string> {
   const fromEnv = process.env.APP_URL;

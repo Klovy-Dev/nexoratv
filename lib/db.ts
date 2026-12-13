@@ -66,7 +66,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 29;
+const SCHEMA_VERSION = 30;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -598,6 +598,40 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
       lang       TEXT NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       PRIMARY KEY (kind, group_id)
+    )
+  `;
+
+  /* ---------- v30 : newsletter (lib/newsletter.ts) ---------- */
+
+  // Consentement explicite aux e-mails promotionnels (RGPD) : jamais coché
+  // par défaut, retirable à tout moment (profil ou lien dans chaque e-mail).
+  await raw`ALTER TABLE users ADD COLUMN IF NOT EXISTS marketing_opt_in BOOLEAN NOT NULL DEFAULT false`;
+  await raw`ALTER TABLE users ADD COLUMN IF NOT EXISTS marketing_opt_in_at TIMESTAMPTZ`;
+  await raw`
+    CREATE TABLE IF NOT EXISTS newsletter_campaigns (
+      id          SERIAL PRIMARY KEY,
+      subject     TEXT NOT NULL,
+      preheader   TEXT NOT NULL DEFAULT '',
+      title       TEXT NOT NULL DEFAULT '',
+      body        TEXT NOT NULL DEFAULT '',
+      cta_label   TEXT NOT NULL DEFAULT '',
+      cta_url     TEXT NOT NULL DEFAULT '',
+      audience    TEXT NOT NULL DEFAULT 'all',
+      status      TEXT NOT NULL DEFAULT 'draft',
+      sent_count  INTEGER NOT NULL DEFAULT 0,
+      created_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+      sent_at     TIMESTAMPTZ
+    )
+  `;
+  // Un envoi par destinataire : évite les doublons et permet de reprendre.
+  await raw`
+    CREATE TABLE IF NOT EXISTS newsletter_sends (
+      campaign_id INTEGER NOT NULL REFERENCES newsletter_campaigns(id) ON DELETE CASCADE,
+      user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      sent_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (campaign_id, user_id)
     )
   `;
 

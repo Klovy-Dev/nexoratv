@@ -85,6 +85,8 @@ export interface EmailOpts {
   bodyHtml: string;
   /** URL publique du site (pour l'en-tête et le pied de page) */
   siteUrl: string;
+  /** mention de bas de page (HTML sûr) ; défaut : e-mail lié au compte */
+  footerNote?: string;
 }
 
 export function renderEmail(o: EmailOpts): string {
@@ -128,7 +130,7 @@ export function renderEmail(o: EmailOpts): string {
             &nbsp;·&nbsp;
             <a href="${o.siteUrl}/tuto" style="color:${C.muted};text-decoration:none">Aide</a>
             <br>
-            © ${year} NexoraTV — cet e-mail vous est envoyé suite à une action sur votre compte.
+            © ${year} NexoraTV — ${o.footerNote ?? "cet e-mail vous est envoyé suite à une action sur votre compte."}
           </td>
         </tr>
       </table>

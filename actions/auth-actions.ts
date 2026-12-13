@@ -87,9 +87,12 @@ export async function registerAction(
   const contestReferredBy = contestRef ? await userIdByContestCode(contestRef) : null;
 
   const hash = await hashPassword(password);
+  const newsletter = formData.get("newsletter") === "on";
   const inserted = (await sql`
-    INSERT INTO users (name, email, password_hash, role, referred_by, contest_referred_by)
-    VALUES (${name}, ${email}, ${hash}, 'client', ${referredBy}, ${contestReferredBy})
+    INSERT INTO users (name, email, password_hash, role, referred_by, contest_referred_by,
+                       marketing_opt_in, marketing_opt_in_at)
+    VALUES (${name}, ${email}, ${hash}, 'client', ${referredBy}, ${contestReferredBy},
+            ${newsletter}, ${newsletter ? new Date() : null})
     RETURNING id, name, email, role, created_at
   `) as unknown as {
     id: number;

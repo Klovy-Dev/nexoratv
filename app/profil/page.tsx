@@ -29,6 +29,8 @@ import SecretValue from "@/components/SecretValue";
 import NameForm from "./NameForm";
 import PasswordForm from "./PasswordForm";
 import DiscordLinkCard from "./DiscordLinkCard";
+import NewsletterCard from "./NewsletterCard";
+import { marketingOptIn } from "@/lib/newsletter";
 import { discordIdForUser } from "@/lib/data";
 import { DISCORD_INVITE_URL, TELEGRAM_INVITE_URL } from "@/lib/community-links";
 import ProfilTabs, { type ProfilTab } from "./ProfilTabs";
@@ -464,11 +466,15 @@ export default async function ProfilPage({
     </>
   );
 
+  const newsletterOptIn = await marketingOptIn(user.id);
   const accountPanel = (
     <>
       <div className="grid-2">
         <NameForm currentName={user.name} email={user.email} />
         <PasswordForm />
+      </div>
+      <div style={{ marginTop: 20 }}>
+        <NewsletterCard optedIn={newsletterOptIn} />
       </div>
       <div style={{ marginTop: 20 }}>
         <DiscordLinkCard discordId={discordId} status={discordStatus} />
