@@ -117,7 +117,7 @@ export default async function OrderStepPage({
 
   return (
     <section className="order-step">
-      <div className="container" style={{ maxWidth: 940 }}>
+      <div className="container" style={{ maxWidth: packageBouquets ? 1180 : 940 }}>
         <Link href="/commander" className="order-back">
           ← Toutes les offres
         </Link>
@@ -128,7 +128,7 @@ export default async function OrderStepPage({
           <li>Activation automatique</li>
         </ol>
 
-        <div className="order-layout">
+        <div className={`order-layout${packageBouquets ? " has-bouquets" : ""}`}>
           <div className="order-main">
             <header className="order-head">
               {offer.badge && <span className="offer-ribbon-static">{offer.badge}</span>}

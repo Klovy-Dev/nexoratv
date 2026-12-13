@@ -1060,3 +1060,33 @@
 .bp-order-name { white-space: normal; overflow-wrap: break-word; line-height: 1.3; }
 .bp-arrows button { width: 24px; height: 24px; font-size: 0.8rem; }
 @media (max-width: 760px) { .bp-body { grid-template-columns: minmax(0, 1fr); } }
+
+/* Page de commande avec choix des bouquets : pleine largeur, récap en bandeau */
+.neo .order-layout.has-bouquets { grid-template-columns: minmax(0, 1fr); }
+.neo .order-layout.has-bouquets .order-recap {
+  order: -1; position: static;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 14px 32px; padding: 18px 24px;
+}
+.neo .order-layout.has-bouquets .order-recap-kicker { width: 100%; margin: 0; }
+.neo .order-layout.has-bouquets .order-recap-price { margin: 0; padding: 0; border: 0; }
+.neo .order-layout.has-bouquets .order-recap dl { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.neo .order-layout.has-bouquets .order-recap dl > div { display: grid; gap: 2px; }
+.neo .order-layout.has-bouquets .order-recap dd { text-align: left; }
+
+/* Colonne « Ordre d'affichage » plus lisible */
+.bp-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; }
+.bp-list { max-height: 560px; }
+.bp-order { padding: 14px; }
+.bp-order ol { max-height: 560px; }
+.bp-order-title { font-size: 0.85rem; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+.bp-order li { padding: 9px 10px; gap: 10px; font-size: 0.98rem; }
+.bp-order-name { font-size: 0.98rem; }
+.bp-order-name small { font-size: 0.76rem; margin-top: 2px; }
+.bp-pos { min-width: 28px; height: 28px; font-size: 0.82rem; }
+.bp-arrows button { width: 30px; height: 30px; font-size: 0.95rem; }
+.bp-item { font-size: 0.95rem; padding: 8px 10px 8px 22px; }
+.bp-sec-head { font-size: 0.84rem; padding: 9px 10px; }
+@media (max-width: 860px) {
+  .bp-body { grid-template-columns: minmax(0, 1fr); }
+  .bp-list, .bp-order ol { max-height: 380px; }
+}
