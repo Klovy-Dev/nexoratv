@@ -1090,3 +1090,29 @@
   .bp-body { grid-template-columns: minmax(0, 1fr); }
   .bp-list, .bp-order ol { max-height: 380px; }
 }
+
+/* Bouquets : mise en page selon la largeur réelle du bloc (pas de l'écran) */
+.bp { container-type: inline-size; container-name: bp; }
+.bp-order-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; min-width: 0; }
+.bp-order-name small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-item .bp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@container bp (max-width: 760px) {
+  .bp-body { grid-template-columns: minmax(0, 1fr); }
+  .bp-list { max-height: 360px; }
+  .bp-order ol { max-height: 420px; }
+}
+
+/* Groupes de bouquets repliés : clic sur le nom pour ouvrir */
+.bp-sec { margin-bottom: 6px; }
+.bp-sec-head { cursor: default; padding: 0 0 0 10px; }
+.bp-sec-toggle {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px 10px 4px; border: 0; background: none; cursor: pointer;
+  font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; text-align: left;
+}
+.bp-sec-toggle span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-sec-toggle em { font-style: normal; color: var(--text-muted); font-weight: 600; }
+.bp-sec-toggle i { font-style: normal; color: var(--text-muted); font-size: 0.8rem; width: 12px; text-align: center; }
+.bp-sec-toggle:hover span { color: #fff; }
+.bp-sec.is-open .bp-sec-head { border-color: rgba(34, 211, 238, 0.55); }
+.bp-sec-head em { margin-left: 0; }

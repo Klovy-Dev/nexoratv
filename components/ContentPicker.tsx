@@ -21,6 +21,7 @@ export default function ContentPicker({ catalog }: { catalog: PackageBouquets })
   const kinds = KINDS.filter((k) => catalog[k.id].length > 0);
   const [tab, setTab] = useState<BouquetKind>(kinds[0]?.id ?? "live");
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState<Set<string>>(new Set());
 
   const all = (kind: BouquetKind) => catalog[kind].flatMap((g) => g.childs.map((c) => c.id));
 
@@ -150,26 +151,45 @@ export default function ContentPicker({ catalog }: { catalog: PackageBouquets })
             {groups.map((g) => {
               const childIds = g.shown.map((c) => c.id);
               const onCount = childIds.filter((id) => selected.has(id)).length;
+              const key = `${tab}:${g.id}`;
+              // Fermé par défaut ; ouvert au clic sur le nom, ou pendant une recherche.
+              const isOpen = open.has(key) || !!q;
               return (
-                <div className="bp-sec" key={g.id}>
-                  <label className="bp-sec-head">
+                <div className={`bp-sec${isOpen ? " is-open" : ""}`} key={g.id}>
+                  <div className="bp-sec-head">
                     <input
                       type="checkbox"
+                      aria-label={`Tout le groupe ${g.name}`}
                       checked={onCount === childIds.length}
                       ref={(el) => {
                         if (el) el.indeterminate = onCount > 0 && onCount < childIds.length;
                       }}
                       onChange={() => toggleGroup(childIds)}
                     />
-                    <span>{g.name || `Groupe ${g.id}`}</span>
-                    <em>
-                      {onCount}/{childIds.length}
-                    </em>
-                  </label>
-                  {g.shown.map((c) => (
+                    <button
+                      type="button"
+                      className="bp-sec-toggle"
+                      aria-expanded={isOpen}
+                      onClick={() =>
+                        setOpen((s) => {
+                          const n = new Set(s);
+                          if (n.has(key)) n.delete(key);
+                          else n.add(key);
+                          return n;
+                        })
+                      }
+                    >
+                      <span>{g.name || `Groupe ${g.id}`}</span>
+                      <em>
+                        {onCount}/{childIds.length}
+                      </em>
+                      <i aria-hidden="true">{isOpen ? "▴" : "▾"}</i>
+                    </button>
+                  </div>
+                  {isOpen && g.shown.map((c) => (
                     <label key={c.id} className={`bp-item${selected.has(c.id) ? " is-on" : ""}`}>
                       <input type="checkbox" checked={selected.has(c.id)} onChange={() => toggle(c.id)} />
-                      <span className="bp-name">{c.name || `Bouquet ${c.id}`}</span>
+                      <span className="bp-name" title={c.name}>{c.name || `Bouquet ${c.id}`}</span>
                       {(c.adult || g.adult) && <span className="bp-adult">18+</span>}
                     </label>
                   ))}
@@ -204,7 +224,7 @@ export default function ContentPicker({ catalog }: { catalog: PackageBouquets })
                   >
                     <span className="bp-grip" aria-hidden="true">⠿</span>
                     <span className="bp-pos">{i + 1}</span>
-                    <span className="bp-order-name">
+                    <span className="bp-order-name" title={it?.name}>
                       {it?.name || `Bouquet ${id}`}
                       {it?.group && <small>{it.group}</small>}
                     </span>
