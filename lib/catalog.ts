@@ -46,6 +46,9 @@ async function xtream<T>(action: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** Faux éléments servant de titres dans les listes du panel. */
+const SEPARATOR = /^[\s#*=|_~.•-]{3,}|[#*=]{4,}/;
+
 type Cat = { category_id: string; category_name: string };
 type Row = { name?: string; category_id?: string; added?: string; last_modified?: string; rating?: string | number };
 
@@ -60,7 +63,8 @@ export async function refreshCatalog(): Promise<Record<string, number> | null> {
   ] as const) {
     const [cats, rows] = await Promise.all([xtream<Cat[]>(catAction), xtream<Row[]>(listAction)]);
     const catName = new Map((Array.isArray(cats) ? cats : []).map((c) => [String(c.category_id), String(c.category_name ?? "")]));
-    const items = (Array.isArray(rows) ? rows : []).filter((r) => r.name);
+    // Les « chaînes » séparateurs du panel (##### FRANCE #####) sont ignorées.
+    const items = (Array.isArray(rows) ? rows : []).filter((r) => r.name && !SEPARATOR.test(String(r.name)));
     const names = items.map((r) => String(r.name).trim().slice(0, 200));
     const categories = items.map((r) => (catName.get(String(r.category_id)) ?? "").slice(0, 120));
     const dates = items.map((r) => {
