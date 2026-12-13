@@ -25,7 +25,6 @@ import {
   initials,
 } from "@/lib/validation";
 import CopyButton from "@/components/CopyButton";
-import QRCode from "qrcode";
 import SecretValue from "@/components/SecretValue";
 import NameForm from "./NameForm";
 import PasswordForm from "./PasswordForm";
@@ -140,12 +139,6 @@ export default async function ProfilPage({
 
   const referralLink = referral ? `${origin}/inscription?ref=${referral.code}` : "";
 
-  // QR codes des liens M3U (affichés à la demande, SVG inline).
-  const qrSvgs = new Map<number, string>();
-  for (const s of subs) {
-    const m3u = (s.provider_kind ?? "line") === "line" ? lineM3uUrl(s.server_url, s.username, s.password) : null;
-    if (m3u) qrSvgs.set(s.id, await QRCode.toString(m3u, { type: "svg", margin: 1, width: 200 }));
-  }
 
   // Tableau de bord : abonnement principal = actif qui expire en dernier.
   const activeSubs = subs.filter((s) => !s.expired && s.status === "active");
@@ -284,16 +277,6 @@ export default async function ProfilPage({
                               <span className="k">Lien M3U</span>
                               <SecretValue value={m3u} />
                             </div>
-                            {qrSvgs.get(sub.id) && (
-                              <details className="sub-qr">
-                                <summary>📷 QR code du lien M3U (à scanner avec votre appli)</summary>
-                                <div
-                                  className="sub-qr-img"
-                                  dangerouslySetInnerHTML={{ __html: qrSvgs.get(sub.id)! }}
-                                />
-                                <small className="muted">Ne le partagez pas : il contient vos identifiants.</small>
-                              </details>
-                            )}
                           </>
                         )
                       );

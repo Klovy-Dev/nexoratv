@@ -56,7 +56,7 @@ export const FAQ: FaqTopic[] = [
       },
       {
         q: "Où trouver mes identifiants ?",
-        a: "Dans votre espace client, onglet « Mes abonnements » : serveur, utilisateur, mot de passe et lien M3U, avec un bouton Copier et un QR code. Dans le guide d'installation, ils sont déjà intégrés aux étapes quand vous êtes connecté.",
+        a: "Dans votre espace client, onglet « Mes abonnements » : serveur, utilisateur, mot de passe et lien M3U, avec un bouton Copier. Dans le guide d'installation, ils sont déjà intégrés aux étapes quand vous êtes connecté.",
         link: { href: "/profil", label: "Mon espace client" },
       },
     ],
