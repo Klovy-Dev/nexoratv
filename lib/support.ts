@@ -4,6 +4,8 @@ import { sql } from "@/lib/db";
 import { notifySupportWebhook } from "@/lib/discord-webhook";
 import { emailButton, escapeHtml, p, renderEmail } from "@/lib/email-layout";
 import { appOrigin, sendEmail } from "@/lib/mail";
+import { notifyEmail } from "@/lib/data";
+import { escapeTelegram, notifyAdminTelegram } from "@/lib/telegram";
 
 /**
  * Chat de support du site (bulle en bas à droite, boîte de réception dans
@@ -156,16 +158,55 @@ export async function addClientMessage(thread: Thread, body: string): Promise<Me
 
   // Une alerte par « rafale » : pas plus d'une toutes les 3 minutes par conversation.
   const quiet = !prev[0] || Date.now() - new Date(prev[0].created_at).getTime() > 3 * 60_000;
-  if (quiet) {
-    const origin = await appOrigin();
-    await notifySupportWebhook({
-      title: "💬 Nouveau message sur le chat",
-      description: `**${thread.name || "Visiteur"}** (${thread.email || "sans e-mail"})\n${body.slice(0, 900)}`,
-      color: 0x8b5cf6,
-      fields: [{ name: "Répondre", value: `${origin}/admin/support?id=${thread.id}` }],
-    });
-  }
+  if (quiet) await alertAdmin(thread, body);
   return rows[0];
+}
+
+/**
+ * Prévient l'admin d'un nouveau message : Telegram (bot privé), e-mail
+ * (adresse de notification de l'équipe) et Discord. Jamais les clients.
+ */
+async function alertAdmin(thread: Thread, body: string): Promise<void> {
+  const origin = await appOrigin();
+  const link = `${origin}/admin/support?id=${thread.id}`;
+  const who = thread.name || "Visiteur";
+  const kind = thread.user_id ? "client" : "visiteur";
+
+  await Promise.all([
+    notifyAdminTelegram(
+      `💬 <b>Nouveau message sur le chat</b>\n` +
+        `<b>${escapeTelegram(who)}</b> (${kind}) · ${escapeTelegram(thread.email || "sans e-mail")}\n\n` +
+        `${escapeTelegram(body.slice(0, 1500))}\n\n` +
+        `<a href="${escapeTelegram(link)}">Répondre dans l'admin</a>`,
+    ),
+    (async () => {
+      const to = await notifyEmail();
+      if (!to) return;
+      await sendEmail({
+        to,
+        subject: `💬 Chat : nouveau message de ${who}`,
+        replyTo: thread.email || undefined,
+        html: renderEmail({
+          preheader: body.slice(0, 120),
+          title: "Nouveau message sur le chat",
+          siteUrl: origin,
+          footerNote: "alerte réservée à l'administration du site.",
+          bodyHtml: `
+            ${p(`<strong>${escapeHtml(who)}</strong> (${kind}) · ${escapeHtml(thread.email || "sans e-mail")}`)}
+            <p style="margin:0 0 16px;white-space:pre-wrap;background:#1b1f2b;border-radius:8px;padding:14px 16px">${escapeHtml(body)}</p>
+            ${emailButton(link, "Répondre dans l'admin")}
+          `,
+        }),
+        text: `${who} (${kind}) · ${thread.email}\n\n${body}\n\nRépondre : ${link}`,
+      });
+    })().catch((err) => console.error("[support] e-mail admin non envoyé :", err)),
+    notifySupportWebhook({
+      title: "💬 Nouveau message sur le chat",
+      description: `**${who}** (${thread.email || "sans e-mail"})\n${body.slice(0, 900)}`,
+      color: 0x8b5cf6,
+      fields: [{ name: "Répondre", value: link }],
+    }),
+  ]);
 }
 
 /**
