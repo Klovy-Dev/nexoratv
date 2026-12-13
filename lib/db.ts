@@ -28,7 +28,14 @@ let client: PgClient | null = globalForPg.__nexoraPg ?? null;
 
 function connection(): SqlTag {
   if (!client) {
-    const url = process.env.DATABASE_URL;
+    // Déploiements de test (Preview / site de dev) : base Neon séparée
+    // `nexoratv-dev`, branchée par Vercel avec le préfixe DEVDB_ (jamais
+    // définie en Production). Sans elle, un déploiement de test refuse de
+    // démarrer plutôt que de retomber sur la base de prod.
+    const url =
+      process.env.VERCEL_ENV === "preview"
+        ? process.env.DEVDB_DATABASE_URL
+        : process.env.DATABASE_URL;
     if (!url) {
       throw new Error(
         "DATABASE_URL manquant. Copiez .env.example en .env.local (voir README) " +
@@ -59,7 +66,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 26;
+const SCHEMA_VERSION = 27;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -523,6 +530,55 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
   await raw`
     UPDATE gift_vouchers SET expires_on = '2027-12-31'
     WHERE source = 'advent' AND expires_on = '2027-01-31'
+  `;
+
+  /* ---------- Anti-abus essai gratuit, v27 (lib/trial-guard.ts) ---------- */
+
+  // E-mail confirmé par code (exigé pour l'essai gratuit).
+  await raw`ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ`;
+  await raw`
+    CREATE TABLE IF NOT EXISTS email_verifications (
+      user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      code_hash  TEXT NOT NULL,
+      expires_at TIMESTAMPTZ NOT NULL,
+      attempts   SMALLINT NOT NULL DEFAULT 0,
+      sent_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  // Essai déjà accordé à cette boîte e-mail normalisée ('email'), à cet
+  // appareil ('device' = identifiant du navigateur, 'fp' = empreinte).
+  // Déblocage manuel = DELETE sur cette table.
+  await raw`
+    CREATE TABLE IF NOT EXISTS trial_blocks (
+      kind           TEXT NOT NULL,
+      value          TEXT NOT NULL,
+      first_order_id INTEGER REFERENCES iptv_orders(id) ON DELETE SET NULL,
+      created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (kind, value)
+    )
+  `;
+  // Reprise des essais passés : boîtes e-mail des comptes ayant eu un essai
+  // gratuit (blocage IP) ou ayant encore un abonnement d'essai.
+  await raw`
+    INSERT INTO trial_blocks (kind, value, first_order_id)
+    SELECT 'email',
+           CASE WHEN split_part(e, '@', 2) IN ('gmail.com', 'googlemail.com')
+                THEN replace(regexp_replace(split_part(e, '@', 1), '\\+.*$', ''), '.', '') || '@gmail.com'
+                ELSE regexp_replace(split_part(e, '@', 1), '\\+.*$', '') || '@' || split_part(e, '@', 2)
+           END,
+           MIN(order_id)
+    FROM (
+      SELECT lower(u.email) AS e, o.id AS order_id
+      FROM trial_ip_blocks b
+      JOIN iptv_orders o ON o.id = b.first_order_id
+      JOIN users u ON u.id = o.user_id
+      UNION ALL
+      SELECT lower(u.email), NULL
+      FROM subscriptions s JOIN users u ON u.id = s.user_id
+      WHERE s.is_trial = true
+    ) t
+    GROUP BY 2
+    ON CONFLICT (kind, value) DO NOTHING
   `;
 
   await raw`

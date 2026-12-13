@@ -37,7 +37,12 @@ export async function updateUserInfoAction(
     return { fieldErrors: ["Cette adresse e-mail est déjà utilisée par un autre compte."] };
   }
 
-  await sql`UPDATE users SET name = ${name}, email = ${email} WHERE id = ${userId}`;
+  // Nouvelle adresse = à confirmer de nouveau (essai gratuit, lib/trial-guard.ts).
+  await sql`
+    UPDATE users SET name = ${name}, email = ${email},
+      email_verified_at = CASE WHEN email = ${email} THEN email_verified_at ELSE NULL END
+    WHERE id = ${userId}
+  `;
   revalidatePath("/admin");
   redirect(`/admin?user=${userId}&ok=1`);
 }

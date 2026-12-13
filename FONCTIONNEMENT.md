@@ -67,7 +67,29 @@ Tables principales :
 
 ### Inscription (`/inscription`)
 `actions/auth-actions.ts::registerAction`. Un lien `/inscription?ref=CODE`
-pré-remplit le parrainage (voir §7).
+pré-remplit le parrainage (voir §7). Les adresses e-mail jetables (yopmail,
+temp-mail… : liste publique `disposable-email-domains` rechargée chaque jour,
+plus une liste de secours) sont refusées.
+
+### Essai gratuit 24 h (anti-abus)
+Contrôles cumulés à l'affichage de `/commander/[id]` et à la commande
+(`createOrderAction`, `lib/trial-guard.ts`), admins exemptés sauf l'IP :
+- une fois par compte (`hasUsedTrial`) et par IP (`trial_ip_blocks`) ;
+- adresse e-mail non jetable et **confirmée par un code à 6 chiffres**
+  (valable 15 min, 5 essais, renvoi après 60 s ; `users.email_verified_at`,
+  `email_verifications`). Une adresse modifiée par l'admin est à reconfirmer ;
+- une fois par **boîte e-mail réelle** : `Jean.Dupont+1@gmail.com` =
+  `jeandupont@gmail.com` (« +alias » retiré partout, points retirés chez Gmail) ;
+- une fois par **appareil** : identifiant aléatoire gardé dans le navigateur
+  (localStorage + cookie `nx_did`) et empreinte du navigateur (canvas, WebGL,
+  écran, fuseau, langues, matériel), envoyés par `components/DeviceFields.tsx` ;
+- **pas de VPN / proxy / Tor / relais privé** : proxycheck.io
+  (`PROXYCHECK_API_KEY` facultatif — 100 vérifications / jour sans clé, 1 000
+  avec la clé gratuite ; `TRIAL_VPN_CHECK=off` pour couper). Service
+  injoignable = ce critère est ignoré.
+
+Blocages définitifs dans `trial_blocks` (`kind` = `email` / `device` / `fp`) ;
+déblocage manuel : `DELETE FROM trial_blocks WHERE ...`.
 
 ### Commande (`/commander` → `/commander/[id]`)
 1. Le client choisit une offre (`iptv_offers`), le nombre d'écrans si
@@ -269,3 +291,19 @@ Voir `.env.example` pour la liste complète et les commentaires associés.
   déclaré dans `vercel.json`.
 - Le schéma DB se met à jour tout seul au premier appel après déploiement
   (`ensureSchema`) — aucune commande de migration à lancer manuellement.
+
+### Site de dev (`dev.nexoratv.fr`)
+- Branche Git **`dev`** → déploiement Vercel « Preview » relié au domaine
+  `dev.nexoratv.fr`. Les changements se font d'abord sur `dev`, puis
+  `dev` est fusionnée dans `main` pour passer en prod.
+- **Base séparée** : Neon `nexoratv-dev` (variables `DEVDB_*`, Preview
+  uniquement). `lib/db.ts` n'utilise jamais `DATABASE_URL` (prod) en Preview.
+- **Accès protégé** : mot de passe navigateur `DEV_SITE_PASSWORD`
+  (`middleware.ts`), sauf `/api` (webhooks, appli Windows).
+- **Aucun vrai coût** (`IS_DEV_SITE`, `lib/goldenott.ts`) : lignes payantes,
+  prolongations et remboursements GoldenOTT simulés (ID négatif) ; seuls
+  les essais gratuits sont créés sur le vrai panel. PayPal en sandbox,
+  Stripe seulement avec des clés de test. Pas de cron, pas de Discord.
+- Partagé avec la prod : `AUTH_SECRET`, `ENCRYPTION_KEY` (pour relire les
+  données copiées), `GOLDENOTT_API_KEY`, `RESEND_API_KEY`, `MAIL_FROM`,
+  `PROXYCHECK_API_KEY`.

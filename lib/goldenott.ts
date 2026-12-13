@@ -54,6 +54,27 @@ function baseUrl(): string {
   );
 }
 
+/**
+ * Site de dev (déploiement Vercel « Preview ») : seuls les essais gratuits
+ * sont créés sur le vrai panel. Les lignes payantes, prolongations et
+ * remboursements sont simulés (aucun crédit consommé) ; un abonnement
+ * simulé a un ID GoldenOTT négatif.
+ */
+export const IS_DEV_SITE = process.env.VERCEL_ENV === "preview";
+
+function devFakeId(): number {
+  return -Math.floor(100_000 + Math.random() * 900_000_000);
+}
+
+function devExpiry(days: number | null | undefined): string {
+  const d = new Date(Date.now() + Math.max(1, Math.round(days ?? 30)) * 86_400_000);
+  return d.toISOString().slice(0, 10);
+}
+
+async function devPackage(packageId: number): Promise<GoldenottPackage | undefined> {
+  return (await listPackages()).find((p) => p.id === packageId);
+}
+
 /** true si la clé API est configurée. À utiliser pour masquer l'UI sinon. */
 export function goldenottConfigured(): boolean {
   return Boolean(process.env.GOLDENOTT_API_KEY);
@@ -425,6 +446,25 @@ export async function createSubscription(
   kind: GoldenottKind,
   input: CreateInput,
 ): Promise<CreatedSubscription> {
+  if (IS_DEV_SITE) {
+    const pkg = await devPackage(input.packageId);
+    if (!pkg?.isTrial || pkg.isPaidTrial) {
+      const rand = Math.random().toString(36).slice(2, 8);
+      return {
+        id: devFakeId(),
+        expiresAt: devExpiry(pkg?.durationDays),
+        username: kind === "mag" ? null : (input.username ?? `dev${rand}`),
+        password: kind === "mag" ? null : (input.password ?? rand),
+        code: kind === "code" ? `DEV${rand.toUpperCase()}` : null,
+        mac: input.mac ?? null,
+        maxConnections: input.maxConnections ?? 1,
+        creditsUsed: 0,
+        remainingCredit: null,
+        qrUrl: null,
+      };
+    }
+  }
+
   const body: Record<string, unknown> = { package_id: input.packageId };
   if (input.templateId) body.template_id = input.templateId;
   if (input.isAdult) body.is_adult = true;
@@ -493,6 +533,9 @@ export async function getSubscription(
   kind: GoldenottKind,
   remoteId: number | string,
 ): Promise<RemoteSubscription> {
+  if (IS_DEV_SITE && Number(remoteId) < 0) {
+    throw new GoldenottError("Abonnement simulé du site de dev : rien à synchroniser.", 404);
+  }
   const r = await call<{ data: Record<string, unknown> }>(
     `/v1/${KIND_PATH[kind]}/${remoteId}`,
     { method: "GET" },
@@ -577,6 +620,10 @@ export async function extendSubscription(
   remoteId: number | string,
   packageId: number,
 ): Promise<ExtendResult> {
+  if (IS_DEV_SITE) {
+    const pkg = await devPackage(packageId);
+    return { expiresAt: devExpiry(pkg?.durationDays), creditsUsed: 0, remainingCredit: null };
+  }
   const r = await call<{
     data?: { exp_date?: string };
     package?: { credits_used?: number };
@@ -607,6 +654,9 @@ export async function refundSubscription(
   remoteId: number | string,
   massRefund = false,
 ): Promise<RefundResult> {
+  if (IS_DEV_SITE) {
+    return { message: "Remboursement simulé (site de dev).", remainingCredit: null };
+  }
   const r = await call<{
     message?: string;
     account?: { remaining_credit?: number };

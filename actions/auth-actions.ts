@@ -22,6 +22,7 @@ import {
   str,
 } from "@/lib/validation";
 import type { FormState } from "@/lib/types";
+import { isDisposableEmail } from "@/lib/trial-guard";
 
 const RESET_TTL_MINUTES = 30;
 const RESET_MAX_PER_15MIN = 3;
@@ -66,6 +67,12 @@ export async function registerAction(
   if (!accepted) errors.push("Vous devez accepter les conditions d'utilisation.");
 
   if (errors.length > 0) return { fieldErrors: errors };
+
+  if (await isDisposableEmail(email)) {
+    return {
+      fieldErrors: ["Les adresses e-mail temporaires ne sont pas acceptées. Utilisez votre adresse habituelle."],
+    };
+  }
 
   const existing = await sql`SELECT 1 FROM users WHERE email = ${email}`;
   if (existing.length > 0) {

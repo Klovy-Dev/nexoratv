@@ -33,7 +33,41 @@ async function currentRole(req: NextRequest): Promise<string | null> {
   }
 }
 
+/**
+ * Site de dev (déploiement Vercel « Preview », ex. dev.nexoratv.fr) : fermé
+ * par un mot de passe navigateur (DEV_SITE_PASSWORD, identifiant libre).
+ * Les routes /api restent ouvertes (webhooks, appli Windows), elles ont
+ * leur propre authentification. Sans mot de passe défini, tout est bloqué.
+ */
+function devSiteGate(req: NextRequest): NextResponse | null {
+  if (process.env.VERCEL_ENV !== "preview") return null;
+  const { pathname } = req.nextUrl;
+  if (pathname === "/api" || pathname.startsWith("/api/")) return null;
+
+  const expected = process.env.DEV_SITE_PASSWORD;
+  const header = req.headers.get("authorization") ?? "";
+  if (expected && header.startsWith("Basic ")) {
+    try {
+      const decoded = atob(header.slice(6));
+      const password = decoded.slice(decoded.indexOf(":") + 1);
+      if (password === expected) return null;
+    } catch {
+      /* en-tête invalide */
+    }
+  }
+  return new NextResponse("Site de développement NexoraTV : accès réservé.", {
+    status: 401,
+    headers: {
+      "WWW-Authenticate": 'Basic realm="NexoraTV dev", charset="UTF-8"',
+      "X-Robots-Tag": "noindex, nofollow",
+    },
+  });
+}
+
 export async function middleware(req: NextRequest) {
+  const gate = devSiteGate(req);
+  if (gate) return gate;
+
   const { pathname } = req.nextUrl;
   const role = await currentRole(req);
 

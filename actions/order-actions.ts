@@ -45,6 +45,7 @@ import {
   reserveVoucher,
 } from "@/lib/vouchers";
 import type { GoldenottCatalog } from "@/lib/goldenott-catalog";
+import { checkTrialGuard, markTrialUsed, parseDevice } from "@/lib/trial-guard";
 
 /**
  * Bon cadeau choisi par le client (champ `voucher_id`, facultatif) : vérifie
@@ -221,7 +222,11 @@ export async function createOrderAction(
   // Anti-abus : un essai gratuit déjà honoré depuis cette IP bloque les
   // comptes suivants créés uniquement pour en rejouer un (blocage
   // définitif, indépendant du compte utilisé).
-  if (isTrial && offerPriceCents(offer, offer.included_screens || 1) === 0) {
+  // Puis (lib/trial-guard.ts) : e-mail confirmé et non jetable, une fois par
+  // boîte e-mail réelle et par appareil, pas de VPN / proxy.
+  const isFreeTrial = isTrial && offerPriceCents(offer, offer.included_screens || 1) === 0;
+  const device = parseDevice(str(formData.get("device_id")), str(formData.get("device_fp")));
+  if (isFreeTrial) {
     const ip = await clientIp();
     if (await trialBlockedForIp(ip)) {
       return {
@@ -230,6 +235,11 @@ export async function createOrderAction(
         ],
       };
     }
+    const guard = await checkTrialGuard(user, ip, device);
+    if (guard?.kind === "email_unverified") {
+      return { fieldErrors: ["Confirmez d'abord votre adresse e-mail avec le code reçu."] };
+    }
+    if (guard) return { fieldErrors: [guard.message] };
   }
 
   if (offer.kind === "mag") {
@@ -315,6 +325,7 @@ export async function createOrderAction(
     await fulfillPaidOrder(orderId);
     if (isTrial) {
       await markTrialUsedByIp(await clientIp(), orderId);
+      if (user.role !== "admin") await markTrialUsed(user.id, orderId, device);
     }
     revalidatePath("/profil");
     redirect("/profil/succes");

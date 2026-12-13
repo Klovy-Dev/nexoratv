@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/validation";
 import { offerPriceCents, type FormState } from "@/lib/types";
 import { LockIcon } from "@/components/icons";
 import VoucherPicker from "@/components/VoucherPicker";
+import DeviceFields from "@/components/DeviceFields";
 import { voucherDiscountCents, type UsableVoucher } from "@/lib/voucher-format";
 
 const initial: FormState = {};
@@ -65,6 +66,7 @@ export default function OrderPageForm({
       <h2>Votre commande</h2>
       <FormErrors state={state} />
       <input type="hidden" name="offer_id" value={offer.id} />
+      {isFree && <DeviceFields />}
 
       <div className="order-options">
         {offer.is_adult ? (

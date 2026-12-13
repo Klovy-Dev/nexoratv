@@ -1,8 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getCurrentUser } from "@/lib/auth";
-import { hasUsedTrial, offerById, ordersForUser, referralInfo } from "@/lib/data";
+import { clientIp, getCurrentUser } from "@/lib/auth";
+import {
+  hasUsedTrial,
+  offerById,
+  ordersForUser,
+  referralInfo,
+  trialBlockedForIp,
+  userById,
+} from "@/lib/data";
+import { checkTrialGuard } from "@/lib/trial-guard";
+import TrialEmailVerify from "./TrialEmailVerify";
 import { goldenottConfigured } from "@/lib/goldenott";
 import { isTrialPackage, loadGoldenottCatalog, trialPackageIds } from "@/lib/goldenott-catalog";
 import { paypalConfigured } from "@/lib/paypal";
@@ -64,6 +73,25 @@ export default async function OrderStepPage({
   const referral = await referralInfo(user.id);
   const isFreeOffer = offer.price_cents === 0;
 
+  // Essai gratuit : IP, e-mail (jetable, déjà utilisé, à confirmer) et VPN
+  // contrôlés dès l'affichage ; l'appareil l'est à l'envoi du formulaire.
+  let trialRefused: string | null = null;
+  let needEmailCode = false;
+  let userEmail = "";
+  if (isFreeOffer && !trialLocked && isTrialPackage(catalog, offer.goldenott_package_id)) {
+    const ip = await clientIp();
+    if (await trialBlockedForIp(ip)) {
+      trialRefused = "Cet essai gratuit a déjà été utilisé depuis votre connexion.";
+    } else {
+      const guard = await checkTrialGuard(user, ip);
+      if (guard?.kind === "refused") trialRefused = guard.message;
+      if (guard?.kind === "email_unverified") {
+        needEmailCode = true;
+        userEmail = (await userById(user.id))?.email ?? user.email;
+      }
+    }
+  }
+
   // Bons cadeaux du client applicables à cette offre (jamais sur un essai).
   const months = offerMonths(catalog, offer.goldenott_package_id);
   const vouchers = isTrialPackage(catalog, offer.goldenott_package_id)
@@ -107,6 +135,17 @@ export default async function OrderStepPage({
                   </Link>
                 </p>
               </div>
+            ) : trialRefused ? (
+              <div className="empty-state" style={{ textAlign: "left" }}>
+                <p>{trialRefused}</p>
+                <p style={{ marginTop: 10 }}>
+                  <Link href="/commander" style={{ color: "var(--text)" }}>
+                    Voir nos formules complètes →
+                  </Link>
+                </p>
+              </div>
+            ) : needEmailCode ? (
+              <TrialEmailVerify email={userEmail} back={dest} />
             ) : pending ? (
               <div className="empty-state" style={{ textAlign: "left" }}>
                 <p>Vous avez déjà une commande en attente pour cette offre.</p>
