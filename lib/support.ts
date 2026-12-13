@@ -5,7 +5,7 @@ import { notifySupportWebhook } from "@/lib/discord-webhook";
 import { emailButton, escapeHtml, p, renderEmail } from "@/lib/email-layout";
 import { appOrigin, sendEmail } from "@/lib/mail";
 import { notifyEmail } from "@/lib/data";
-import { escapeTelegram, notifyAdminTelegram } from "@/lib/telegram";
+import { escapeTelegram, notifyAdminTelegram, sendTelegram } from "@/lib/telegram";
 
 /**
  * Chat de support du site (bulle en bas à droite, boîte de réception dans
@@ -28,6 +28,8 @@ export interface Thread {
   client_seen_at: string | null;
   last_message_at: string;
   created_at: string;
+  /** conversation ouverte depuis le bot Telegram : réponses renvoyées là */
+  telegram_chat_id?: string | null;
 }
 
 export interface Message {
@@ -170,7 +172,7 @@ async function alertAdmin(thread: Thread, body: string): Promise<void> {
   const origin = await appOrigin();
   const link = `${origin}/admin/support?id=${thread.id}`;
   const who = thread.name || "Visiteur";
-  const kind = thread.user_id ? "client" : "visiteur";
+  const kind = (thread.user_id ? "client" : "visiteur") + (thread.telegram_chat_id ? " · via Telegram" : "");
 
   await Promise.all([
     notifyAdminTelegram(
@@ -179,6 +181,7 @@ async function alertAdmin(thread: Thread, body: string): Promise<void> {
         `${escapeTelegram(body.slice(0, 1500))}\n\n` +
         `↩️ <i>Répondez à ce message pour répondre au client (/fin pour terminer).</i>\n` +
         `<a href="${escapeTelegram(link)}">Ouvrir dans l'admin</a> · #chat${thread.id}`,
+      { buttons: [[{ text: "✅ Terminer la conversation", callback_data: `chat:close:${thread.id}` }]] },
     ),
     (async () => {
       const to = await notifyEmail();
@@ -225,9 +228,22 @@ export async function addAdminMessage(thread: Thread, body: string, adminId: num
     WHERE id = ${thread.id}
   `;
 
+  // Client joignable sur Telegram (conversation venue du bot, ou compte relié) :
+  // la réponse lui est envoyée par le bot.
+  let tgChat = thread.telegram_chat_id ?? null;
+  if (!tgChat && thread.user_id) {
+    const r = (await sql`SELECT telegram_chat_id FROM users WHERE id = ${thread.user_id}`) as unknown as {
+      telegram_chat_id: string | null;
+    }[];
+    tgChat = r[0]?.telegram_chat_id ?? null;
+  }
+  if (tgChat) {
+    await sendTelegram(tgChat, `💬 <b>Support NexoraTV</b>\n\n${escapeTelegram(body)}\n\n<i>Répondez ici pour continuer la conversation.</i>`);
+  }
+
   const away =
     !thread.client_seen_at || Date.now() - new Date(thread.client_seen_at).getTime() > 2 * 60_000;
-  if (away && thread.email) {
+  if (away && thread.email && !thread.telegram_chat_id) {
     try {
       const origin = await appOrigin();
       const link = `${origin}/?chat=1`;

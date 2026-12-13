@@ -23,6 +23,7 @@ import {
 } from "@/lib/validation";
 import type { FormState } from "@/lib/types";
 import { isDisposableEmail } from "@/lib/trial-guard";
+import { escapeTelegram, notifyAdminTelegram } from "@/lib/telegram";
 
 const RESET_TTL_MINUTES = 30;
 const RESET_MAX_PER_15MIN = 3;
@@ -107,6 +108,12 @@ export async function registerAction(
     UPDATE users SET referral_code = 'NX' || UPPER(to_hex(id))
     WHERE id = ${inserted[0].id}
   `;
+
+  await notifyAdminTelegram(
+    `🆕 <b>Nouvelle inscription</b>\n${escapeTelegram(name)} — ${escapeTelegram(email)}` +
+      (referredBy ? "\n🤝 via un parrainage" : "") +
+      (newsletter ? "\n📬 inscrit à la newsletter" : ""),
+  );
 
   await createSession(inserted[0]);
   redirect("/profil?bienvenue=1");

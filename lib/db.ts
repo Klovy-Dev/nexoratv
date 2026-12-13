@@ -66,7 +66,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 31;
+const SCHEMA_VERSION = 32;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -668,6 +668,16 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
     )
   `;
   await raw`CREATE INDEX IF NOT EXISTS idx_support_messages_thread ON support_messages (thread_id, id)`;
+
+  /* ---------- v32 : bot Telegram (lib/telegram-bot.ts) ---------- */
+
+  // Compte client relié au bot (rappels, confirmations, promos, support).
+  await raw`ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT`;
+  await raw`ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_link_token TEXT`;
+  await raw`ALTER TABLE users ADD COLUMN IF NOT EXISTS telegram_linked_at TIMESTAMPTZ`;
+  await raw`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_telegram_chat ON users (telegram_chat_id) WHERE telegram_chat_id IS NOT NULL`;
+  // Conversation de support ouverte depuis Telegram : réponses renvoyées au bot.
+  await raw`ALTER TABLE support_threads ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT`;
 
   await raw`
     INSERT INTO app_meta (key, value)

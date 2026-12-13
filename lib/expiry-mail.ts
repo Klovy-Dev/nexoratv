@@ -1,5 +1,7 @@
 import "server-only";
 import { appOrigin, sendEmail } from "@/lib/mail";
+import { escapeTelegram } from "@/lib/telegram";
+import { notifyUserTelegram } from "@/lib/telegram-users";
 import {
   emailButton,
   escapeHtml,
@@ -88,6 +90,13 @@ async function sendExpiryReminderEmail(
       `Renouveler : ${site}/commander\n` +
       `Déjà renouvelé ? Ignorez ce message.`,
   });
+  // Même rappel sur Telegram si le client a relié son compte.
+  await notifyUserTelegram(
+    { email: t.userEmail },
+    `${last ? "⏳ <b>Dernier rappel</b>" : "🔔 <b>Rappel</b>"} : votre abonnement <b>${escapeTelegram(t.label)}</b> expire ${when}, le ${escapeTelegram(date)}.\n\n` +
+      (last ? "Renouvelez dès maintenant pour éviter toute coupure." : "Pensez à le renouveler pour continuer à regarder sans interruption."),
+    [[{ text: "Renouveler mon abonnement", url: `${site}/profil` }]],
+  );
 }
 
 export interface ExpiryReminderReport {

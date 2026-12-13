@@ -11,6 +11,8 @@ import {
 import { notifyEmail } from "@/lib/data";
 import { formatPrice } from "@/lib/validation";
 import type { ProviderKind } from "@/lib/types";
+import { escapeTelegram } from "@/lib/telegram";
+import { notifyUserTelegram } from "@/lib/telegram-users";
 
 /**
  * E-mails transactionnels liés aux commandes d'abonnement.
@@ -118,6 +120,14 @@ export async function sendOrderAcceptedEmail(
   } catch (err) {
     console.error("[order-mail] client 'acceptée' échec", err);
   }
+  // Même confirmation sur Telegram si le client a relié son compte.
+  const site = await appOrigin();
+  await notifyUserTelegram(
+    { email: info.customerEmail },
+    `🎉 <b>Votre ${info.isRenewal ? "renouvellement" : "abonnement"} est activé !</b>\n\n` +
+      `<b>${escapeTelegram(info.subscriptionLabel)}</b>\nVos identifiants sont disponibles dans votre espace client.`,
+    [[{ text: "Voir mes identifiants", url: `${site}/profil` }, { text: "Installer", url: `${site}/tuto` }]],
+  );
 }
 
 /* ------------------------------------------------------------------ */

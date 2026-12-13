@@ -30,6 +30,8 @@ import NameForm from "./NameForm";
 import PasswordForm from "./PasswordForm";
 import DiscordLinkCard from "./DiscordLinkCard";
 import NewsletterCard from "./NewsletterCard";
+import TelegramCard from "./TelegramCard";
+import { sql } from "@/lib/db";
 import { marketingOptIn } from "@/lib/newsletter";
 import { discordIdForUser } from "@/lib/data";
 import { DISCORD_INVITE_URL, TELEGRAM_INVITE_URL } from "@/lib/community-links";
@@ -467,6 +469,11 @@ export default async function ProfilPage({
   );
 
   const newsletterOptIn = await marketingOptIn(user.id);
+  const telegramLinked = Boolean(
+    ((await sql`SELECT telegram_chat_id FROM users WHERE id = ${user.id}`) as unknown as {
+      telegram_chat_id: string | null;
+    }[])[0]?.telegram_chat_id,
+  );
   const accountPanel = (
     <>
       <div className="grid-2">
@@ -475,6 +482,9 @@ export default async function ProfilPage({
       </div>
       <div style={{ marginTop: 20 }}>
         <NewsletterCard optedIn={newsletterOptIn} />
+      </div>
+      <div style={{ marginTop: 20 }}>
+        <TelegramCard linked={telegramLinked} />
       </div>
       <div style={{ marginTop: 20 }}>
         <DiscordLinkCard discordId={discordId} status={discordStatus} />

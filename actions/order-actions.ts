@@ -30,7 +30,7 @@ import {
 } from "@/lib/goldenott-provision";
 import { getPackageBouquets, lineM3uUrl } from "@/lib/goldenott";
 import { appOrigin } from "@/lib/mail";
-import { errMessages, fulfillPaidOrder } from "@/lib/order-fulfillment";
+import { errMessages, fulfillPaidOrder, rejectPendingOrder } from "@/lib/order-fulfillment";
 import { ORDERS_DISABLED, ORDERS_DISABLED_MESSAGE } from "@/lib/orders-maintenance";
 import { createPaypalOrder, paypalConfigured, refundPaypalCapture } from "@/lib/paypal";
 import { bitcoinConfigured, claimBitcoinTxid, quoteBitcoinOrder } from "@/lib/bitcoin";
@@ -46,6 +46,7 @@ import {
 } from "@/lib/vouchers";
 import type { GoldenottCatalog } from "@/lib/goldenott-catalog";
 import { checkTrialGuard, markTrialUsed, parseDevice } from "@/lib/trial-guard";
+import { escapeTelegram, notifyAdminTelegram } from "@/lib/telegram";
 import { bouquetIdsFromForm, type ContentPrefs } from "@/lib/content-prefs";
 import { pickedHasAdult, prefsFromSelection } from "@/lib/bouquet-select";
 
@@ -348,6 +349,9 @@ export async function createOrderAction(
   if (chargeCents <= 0) {
     await fulfillPaidOrder(orderId);
     if (isTrial || isFreeTrial) {
+      await notifyAdminTelegram(
+        `🎁 <b>Essai 24 h activé</b>\n${escapeTelegram(user.name)} — ${escapeTelegram(user.email)}`,
+      );
       await markTrialUsedByIp(await clientIp(), orderId);
       if (user.role !== "admin") await markTrialUsed(user.id, orderId, device);
     }
@@ -756,59 +760,9 @@ export async function rejectOrderAction(formData: FormData): Promise<void> {
   const orderId = Number(formData.get("order_id")) || 0;
   const adminNote = str(formData.get("admin_note")).slice(0, 500);
 
-  const order = await orderById(orderId);
-  // Refus = notification par e-mail puis suppression : on ne garde aucun
-  // historique de commande refusée.
-  const rows = (await sql`
-    DELETE FROM iptv_orders
-    WHERE id = ${orderId} AND status = 'pending'
-    RETURNING id
-  `) as unknown as { id: number }[];
-
-  if (rows.length > 0 && order) {
-    // Une commande 'pending' est désormais toujours une commande déjà payée
-    // par carte (le paiement est confirmé avant provisioning) : la refuser
-    // doit rembourser le client automatiquement.
-    if (order.credit_applied_cents) {
-      await releaseReferralCredit(order.user_id, order.credit_applied_cents);
-    }
-    // Bitcoin : aucun remboursement automatique possible (pas d'intermédiaire,
-    // adresse de retour inconnue) — l'admin rembourse à la main.
-    const bitcoinPaid = order.payment_provider === "bitcoin" && Boolean(order.paid_at);
-    const hadPayment =
-      order.payment_provider === "paypal"
-        ? Boolean(order.paypal_capture_id)
-        : order.payment_provider === "stripe" && Boolean(order.stripe_payment_intent_id);
-    if (hadPayment) {
-      try {
-        if (order.payment_provider === "paypal") {
-          await refundPaypalCapture(order.paypal_capture_id!);
-        } else {
-          await stripe().refunds.create({
-            payment_intent: order.stripe_payment_intent_id!,
-          });
-        }
-      } catch (err) {
-        console.error(
-          `[order-actions] remboursement ${order.payment_provider} échoué pour la commande #${orderId}`,
-          err,
-        );
-      }
-    }
-
-    await sendOrderRejectedEmail({
-      customerName: order.user_name,
-      customerEmail: order.user_email,
-      title: order.title,
-      priceCents: order.price_cents,
-      kind: order.kind,
-      screens: order.max_connections,
-      isRenewal: Boolean(order.renew_sub_id),
-      reason: adminNote,
-      refunded: hadPayment,
-      bitcoinRefund: bitcoinPaid,
-    });
-  }
+  // Refus = remboursement automatique (Stripe / PayPal), e-mail au client
+  // puis suppression (lib/order-fulfillment.ts, partagé avec le bot Telegram).
+  await rejectPendingOrder(orderId, adminNote);
 
   revalidatePath("/admin/commandes");
   revalidatePath("/admin");

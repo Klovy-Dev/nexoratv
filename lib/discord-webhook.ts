@@ -1,4 +1,5 @@
 import "server-only";
+import { escapeTelegram, notifyAdminTelegram, type InlineKeyboard } from "@/lib/telegram";
 
 /**
  * Notifications "instantanées" vers Discord via de simples webhooks de salon
@@ -36,12 +37,28 @@ async function postToWebhook(url: string | undefined, embed: DiscordEmbed): Prom
   }
 }
 
-export function notifyOrderWebhook(embed: DiscordEmbed): Promise<void> {
-  return postToWebhook(process.env.DISCORD_ORDER_WEBHOOK_URL, embed);
+/**
+ * Même alerte en message privé Telegram à l'admin (bot NexoraTV), avec
+ * d'éventuels boutons d'action (ex. relancer / refuser une commande).
+ */
+async function mirrorToTelegram(embed: DiscordEmbed, buttons?: InlineKeyboard): Promise<void> {
+  const md = (s: string) => escapeTelegram(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+  const fields = (embed.fields ?? []).map((f) => `<b>${escapeTelegram(f.name)}</b> : ${md(f.value)}`).join("\n");
+  await notifyAdminTelegram(
+    `<b>${escapeTelegram(embed.title)}</b>\n${embed.description ? md(embed.description) : ""}${fields ? `\n\n${fields}` : ""}`,
+    buttons ? { buttons } : undefined,
+  );
 }
 
-export function notifyReviewWebhook(embed: DiscordEmbed): Promise<void> {
-  return postToWebhook(process.env.DISCORD_REVIEW_WEBHOOK_URL, embed);
+export async function notifyOrderWebhook(embed: DiscordEmbed, buttons?: InlineKeyboard): Promise<void> {
+  await Promise.all([
+    postToWebhook(process.env.DISCORD_ORDER_WEBHOOK_URL, embed),
+    mirrorToTelegram(embed, buttons),
+  ]);
+}
+
+export async function notifyReviewWebhook(embed: DiscordEmbed): Promise<void> {
+  await Promise.all([postToWebhook(process.env.DISCORD_REVIEW_WEBHOOK_URL, embed), mirrorToTelegram(embed)]);
 }
 
 /** Chat de support : salon dédié si DISCORD_SUPPORT_WEBHOOK_URL, sinon celui des commandes. */
@@ -52,6 +69,6 @@ export function notifySupportWebhook(embed: DiscordEmbed): Promise<void> {
   );
 }
 
-export function notifyFeedbackWebhook(embed: DiscordEmbed): Promise<void> {
-  return postToWebhook(process.env.DISCORD_FEEDBACK_WEBHOOK_URL, embed);
+export async function notifyFeedbackWebhook(embed: DiscordEmbed): Promise<void> {
+  await Promise.all([postToWebhook(process.env.DISCORD_FEEDBACK_WEBHOOK_URL, embed), mirrorToTelegram(embed)]);
 }

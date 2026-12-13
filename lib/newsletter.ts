@@ -4,6 +4,8 @@ import { sql } from "@/lib/db";
 import { emailButton, escapeHtml, p, renderEmail } from "@/lib/email-layout";
 import { appOrigin, sendEmail, sendEmailBatch, type BatchEmail } from "@/lib/mail";
 import { markdownToHtml } from "@/lib/tuto-format";
+import { escapeTelegram } from "@/lib/telegram";
+import { notifyUserTelegram } from "@/lib/telegram-users";
 
 /**
  * Newsletter / e-mails promotionnels.
@@ -247,6 +249,17 @@ export async function sendCampaign(
     }
     sent += chunk.length;
     await sql`UPDATE newsletter_campaigns SET sent_count = sent_count + ${chunk.length} WHERE id = ${c.id}`;
+    // Aussi sur Telegram pour les inscrits qui ont relié leur compte.
+    for (const r of chunk) {
+      const cta = c.cta_label && safeUrl(c.cta_url);
+      await notifyUserTelegram(
+        { userId: r.id },
+        `📣 <b>${escapeTelegram(personalize(c.title || c.subject, r))}</b>\n\n` +
+          escapeTelegram(personalize(c.body, r)).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>") +
+          `\n\n<i>Ne plus recevoir nos offres : /compte puis votre espace client.</i>`,
+        cta ? [[{ text: c.cta_label, url: cta }]] : undefined,
+      );
+    }
     // Resend limite le débit : petite pause entre deux lots.
     if (i + 100 < todo.length) await new Promise((r) => setTimeout(r, 600));
   }

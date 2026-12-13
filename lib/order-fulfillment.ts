@@ -1,7 +1,9 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
-import { grantReferralReward, orderById, subscriptionById } from "@/lib/data";
+import { grantReferralReward, orderById, releaseReferralCredit, subscriptionById } from "@/lib/data";
+import { refundPaypalCapture } from "@/lib/paypal";
+import { stripe } from "@/lib/stripe";
 import { isOneYearOrMorePackage, loadGoldenottCatalog } from "@/lib/goldenott-catalog";
 import { GoldenottError, lineM3uUrl } from "@/lib/goldenott";
 import {
@@ -10,7 +12,7 @@ import {
   provisionSubscription,
   resolveProvisioningOptions,
 } from "@/lib/goldenott-provision";
-import { sendOrderAcceptedEmail, sendProvisioningFailedAlert } from "@/lib/order-mail";
+import { sendOrderAcceptedEmail, sendOrderRejectedEmail, sendProvisioningFailedAlert } from "@/lib/order-mail";
 import { notifyOrderWebhook } from "@/lib/discord-webhook";
 import { formatPrice } from "@/lib/validation";
 import type { OrderView } from "@/lib/types";
@@ -82,12 +84,84 @@ async function markProvisioningFailed(order: OrderView, message: string): Promis
     isRenewal: Boolean(order.renew_sub_id),
     reason: message,
   });
-  await notifyOrderWebhook({
-    title: '⚠️ Provisioning automatique échoué — action requise',
-    description: `**${order.user_name}** (${order.user_email})\n${order.title} — ${formatPrice(order.price_cents)}`,
-    color: 0xe74c3c,
-    fields: [{ name: 'Raison', value: message.slice(0, 1000) }],
+  await notifyOrderWebhook(
+    {
+      title: '⚠️ Provisioning automatique échoué — action requise',
+      description: `**${order.user_name}** (${order.user_email})\n${order.title} — ${formatPrice(order.price_cents)}`,
+      color: 0xe74c3c,
+      fields: [{ name: 'Raison', value: message.slice(0, 1000) }],
+    },
+    // Boutons du bot Telegram admin (lib/telegram-bot.ts).
+    [[
+      { text: "🔁 Relancer l'activation", callback_data: `ord:retry:${order.id}` },
+      { text: "❌ Refuser + rembourser", callback_data: `ord:reject:${order.id}` },
+    ]],
+  );
+}
+
+/**
+ * Relance l'activation d'une commande payée restée « en attente » (échec
+ * GoldenOTT), depuis le bot Telegram admin. Renvoie le nouveau statut.
+ */
+export async function retryPendingOrder(orderId: number): Promise<"fulfilled" | "pending" | "introuvable" | "déjà traitée"> {
+  const order = await orderById(orderId);
+  if (!order) return "introuvable";
+  if (order.status !== "pending") return "déjà traitée";
+  if (order.renew_sub_id) await fulfillRenewal(order);
+  else await fulfillNewOrder(order);
+  revalidatePath("/profil");
+  revalidatePath("/admin/commandes");
+  const after = await orderById(orderId);
+  return after?.status === "fulfilled" ? "fulfilled" : "pending";
+}
+
+/**
+ * Refus d'une commande payée en attente : remboursement Stripe / PayPal
+ * automatique (Bitcoin : à la main), crédit de parrainage restitué,
+ * e-mail au client, commande supprimée. Utilisé par l'admin du site et
+ * par le bot Telegram. Renvoie false si la commande n'était plus en attente.
+ */
+export async function rejectPendingOrder(orderId: number, adminNote: string): Promise<boolean> {
+  const order = await orderById(orderId);
+  const rows = (await sql`
+    DELETE FROM iptv_orders WHERE id = ${orderId} AND status = 'pending' RETURNING id
+  `) as unknown as { id: number }[];
+  if (rows.length === 0 || !order) return false;
+
+  if (order.credit_applied_cents) {
+    await releaseReferralCredit(order.user_id, order.credit_applied_cents);
+  }
+  const bitcoinPaid = order.payment_provider === "bitcoin" && Boolean(order.paid_at);
+  const hadPayment =
+    order.payment_provider === "paypal"
+      ? Boolean(order.paypal_capture_id)
+      : order.payment_provider === "stripe" && Boolean(order.stripe_payment_intent_id);
+  if (hadPayment) {
+    try {
+      if (order.payment_provider === "paypal") {
+        await refundPaypalCapture(order.paypal_capture_id!);
+      } else {
+        await stripe().refunds.create({ payment_intent: order.stripe_payment_intent_id! });
+      }
+    } catch (err) {
+      console.error(`[order] remboursement ${order.payment_provider} échoué pour la commande #${orderId}`, err);
+    }
+  }
+  await sendOrderRejectedEmail({
+    customerName: order.user_name,
+    customerEmail: order.user_email,
+    title: order.title,
+    priceCents: order.price_cents,
+    kind: order.kind,
+    screens: order.max_connections,
+    isRenewal: Boolean(order.renew_sub_id),
+    reason: adminNote,
+    refunded: hadPayment,
+    bitcoinRefund: bitcoinPaid,
   });
+  revalidatePath("/profil");
+  revalidatePath("/admin/commandes");
+  return true;
 }
 
 async function fulfillRenewal(order: OrderView): Promise<void> {
