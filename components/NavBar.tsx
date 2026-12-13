@@ -13,7 +13,7 @@ const LINKS = [
   { href: "/commander", label: "Offres" },
   { href: "/tuto", label: "Installer" },
   { href: "/avis", label: "Avis" },
-  { href: "/contact", label: "Aide" },
+  { href: "/aide", label: "Aide" },
 ];
 
 const MORE_LINKS = [

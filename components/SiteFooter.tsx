@@ -40,7 +40,8 @@ export default function SiteFooter() {
             <Link href="/connexion">Connexion</Link>
             <Link href="/inscription">Inscription</Link>
             <Link href="/profil">Mon espace</Link>
-            <Link href="/contact">Aide &amp; contact</Link>
+            <Link href="/aide">Centre d&apos;aide</Link>
+            <Link href="/contact">Contact</Link>
           </div>
           <div className="neo-footer-col">
             <h5>Légal</h5>

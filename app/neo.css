@@ -1410,3 +1410,39 @@
   .dash-tiles { grid-template-columns: 1fr 1fr; }
   .dash-tile.is-main { grid-column: 1 / -1; }
 }
+
+/* ==========================================================================
+   Centre d'aide (/aide)
+   ========================================================================== */
+.hc-search {
+  display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 18px; border-radius: 18px;
+  border: 1.5px solid transparent;
+  background: linear-gradient(rgba(12, 14, 34, 0.95), rgba(12, 14, 34, 0.95)) padding-box, var(--accent-grad) border-box;
+  box-shadow: 0 0 34px -12px rgba(139, 92, 246, 0.9);
+}
+.hc-search span { font-size: 1.2rem; }
+.hc-search .input { flex: 1; border: 0; background: transparent; box-shadow: none; font-size: 1.02rem; padding: 14px 6px; }
+.hc-search .input:focus { box-shadow: none; }
+.hc-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 30px; }
+.hc-topics button {
+  cursor: pointer; font-family: inherit; font-weight: 600; font-size: 0.86rem; padding: 9px 14px; border-radius: 12px;
+  border: 1px solid var(--border-strong); background: rgba(12, 14, 32, 0.7); color: var(--text-muted);
+}
+.hc-topics button.is-on { color: #fff; border-color: rgba(139, 92, 246, 0.9); background: rgba(139, 92, 246, 0.2); box-shadow: 0 0 16px -4px rgba(139, 92, 246, 0.9); }
+.hc-section + .hc-section { margin-top: 34px; }
+.hc-section h2 { font-size: 1.2rem; margin-bottom: 12px; }
+.hc-section .home-faq { max-width: none; }
+.hc-link { color: var(--cyan); font-weight: 600; }
+.hc-empty { text-align: center; padding: 40px 20px; border: 1px dashed var(--border-strong); border-radius: 16px; }
+.hc-empty p { color: var(--text-muted); margin-bottom: 16px; }
+.hc-contact { margin-top: 64px; }
+.hc-contact h2 { text-align: center; margin-bottom: 18px; }
+.hc-contact-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.hc-card {
+  display: grid; justify-items: center; gap: 4px; text-align: center; padding: 20px 12px; border-radius: 16px;
+  border: 1px solid var(--border); background: rgba(12, 14, 32, 0.65); transition: all 0.25s var(--ease);
+}
+.hc-card:hover { transform: translateY(-3px); border-color: rgba(34, 211, 238, 0.55); box-shadow: 0 0 24px -10px rgba(34, 211, 238, 0.9); }
+.hc-card span { font-size: 1.6rem; }
+.hc-card small { color: var(--text-muted); font-size: 0.8rem; }
+@media (max-width: 760px) { .hc-contact-grid { grid-template-columns: 1fr 1fr; } }
