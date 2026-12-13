@@ -1352,8 +1352,9 @@ a.dash-now:hover { border-color: var(--accent); }
   height: 3px;
   width: 0;
   z-index: 9999;
-  background: var(--accent-grad);
-  box-shadow: 0 0 12px rgba(var(--accent-rgb), 0.7);
+  /* dégradé néon du site (cyan → bleu → violet), hors de la portée .neo */
+  background: linear-gradient(90deg, #22d3ee, #3b82f6 45%, #8b5cf6);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.75), 0 0 4px rgba(139, 92, 246, 0.9);
   opacity: 0;
   transition: width 0.25s var(--ease), opacity 0.2s ease;
   pointer-events: none;
