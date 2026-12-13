@@ -66,7 +66,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 35;
+const SCHEMA_VERSION = 36;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -707,6 +707,9 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
   // v35 : recherche par nom rapide sur ~200 000 lignes (ILIKE '%…%').
   await raw`CREATE EXTENSION IF NOT EXISTS pg_trgm`;
   await raw`CREATE INDEX IF NOT EXISTS idx_catalog_items_name_trgm ON catalog_items USING gin (name gin_trgm_ops)`;
+  // v36 : pays / langue déduit de la catégorie (lib/catalog-countries.ts), filtre de la page.
+  await raw`ALTER TABLE catalog_items ADD COLUMN IF NOT EXISTS country TEXT NOT NULL DEFAULT ''`;
+  await raw`CREATE INDEX IF NOT EXISTS idx_catalog_items_country ON catalog_items (kind, country, added_at DESC)`;
 
   await raw`
     INSERT INTO app_meta (key, value)

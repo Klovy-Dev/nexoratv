@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { catalogStats, featuredBouquets, latest, liveCategories } from "@/lib/catalog";
+import { catalogCountries, catalogStats, featuredBouquets, latest, liveCategories } from "@/lib/catalog";
+import { countryInfo } from "@/lib/catalog-countries";
 import type { BouquetKind } from "@/lib/goldenott";
 import CatalogSearch from "./CatalogSearch";
 
@@ -21,12 +22,34 @@ function fmt(n: number): string {
   return n.toLocaleString("fr-FR");
 }
 
-export default async function CataloguePage() {
+export default async function CataloguePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  // Pays choisis : /catalogue?pays=FR,EN (plusieurs possibles).
+  const raw = (await searchParams).pays;
+  const selected = (typeof raw === "string" ? raw.split(",") : [])
+    .map((c) => c.trim().toUpperCase())
+    .filter((c) => countryInfo(c));
+
   const [stats, bouquets] = await Promise.all([catalogStats(), featuredBouquets()]);
   const detailed = stats.live + stats.movie + stats.series > 0;
-  const [cats, movies, series] = detailed
-    ? await Promise.all([liveCategories(), latest("movie"), latest("series")])
-    : [[], [], []];
+  const [cats, movies, series, countries] = detailed
+    ? await Promise.all([
+        liveCategories(selected),
+        latest("movie", selected.length ? 36 : 24, selected),
+        latest("series", selected.length ? 36 : 24, selected),
+        catalogCountries(),
+      ])
+    : [[], [], [], []];
+
+  /** Lien qui ajoute ou retire un pays de la sélection. */
+  const toggleHref = (code: string) => {
+    const next = selected.includes(code) ? selected.filter((c) => c !== code) : [...selected, code];
+    return next.length ? `/catalogue?pays=${next.join(",")}#derniers-ajouts` : "/catalogue#derniers-ajouts";
+  };
+  const selectedLabel = selected.map((c) => countryInfo(c)?.label).join(", ");
 
   return (
     <div className="tu-page">
@@ -55,9 +78,54 @@ export default async function CataloguePage() {
         <div className="container">
           {detailed && <CatalogSearch />}
 
+          {detailed && countries.length > 0 && (
+            <div className="tu-block cat-countries" id="derniers-ajouts" style={{ marginTop: 48 }}>
+              <h2 className="cat-h2">🌍 Choisissez vos pays</h2>
+              <p className="cat-countries-hint">
+                Cliquez sur un ou plusieurs pays pour voir leurs derniers films, séries et chaînes.
+              </p>
+              <div className="cat-flags">
+                <Link
+                  href="/catalogue#derniers-ajouts"
+                  className={`cat-flag${selected.length === 0 ? " is-on" : ""}`}
+                  scroll={false}
+                >
+                  🌐 Tous
+                </Link>
+                {countries.map((c) => {
+                  const info = countryInfo(c.code);
+                  if (!info) return null;
+                  const on = selected.includes(c.code);
+                  return (
+                    <Link
+                      key={c.code}
+                      href={toggleHref(c.code)}
+                      className={`cat-flag${on ? " is-on" : ""}`}
+                      aria-pressed={on}
+                      scroll={false}
+                    >
+                      <span className="flag">{info.flag}</span> {info.label}
+                      <em>{fmt(c.n)}</em>
+                    </Link>
+                  );
+                })}
+              </div>
+              {selected.length > 0 && (
+                <p className="cat-countries-sel">
+                  Sélection : <strong>{selectedLabel}</strong> ·{" "}
+                  <Link href="/catalogue#derniers-ajouts" scroll={false}>tout effacer</Link>
+                </p>
+              )}
+            </div>
+          )}
+
+          {detailed && selected.length > 0 && movies.length + series.length === 0 && (
+            <p className="cat-empty">Aucun film ni série récent pour cette sélection.</p>
+          )}
+
           {detailed && movies.length > 0 && (
             <div className="tu-block" style={{ marginTop: 48 }}>
-              <h2 className="cat-h2">🎬 Derniers films ajoutés</h2>
+              <h2 className="cat-h2">🎬 Derniers films ajoutés{selected.length ? ` · ${selectedLabel}` : ""}</h2>
               <div className="cat-grid">
                 {movies.map((m, i) => (
                   <div key={i} className="cat-card">
@@ -71,7 +139,7 @@ export default async function CataloguePage() {
 
           {detailed && series.length > 0 && (
             <div className="tu-block" style={{ marginTop: 48 }}>
-              <h2 className="cat-h2">🍿 Dernières séries</h2>
+              <h2 className="cat-h2">🍿 Dernières séries{selected.length ? ` · ${selectedLabel}` : ""}</h2>
               <div className="cat-grid">
                 {series.map((s, i) => (
                   <div key={i} className="cat-card">
@@ -85,7 +153,7 @@ export default async function CataloguePage() {
 
           {detailed && cats.length > 0 && (
             <div className="tu-block" style={{ marginTop: 48 }}>
-              <h2 className="cat-h2">📺 Chaînes par catégorie</h2>
+              <h2 className="cat-h2">📺 Chaînes par catégorie{selected.length ? ` · ${selectedLabel}` : ""}</h2>
               <div className="cat-chips">
                 {cats.map((c) => (
                   <span key={c.category} className="cat-chip">

@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "@/lib/db";
 import { listOffers } from "@/lib/data";
 import { getPackageBouquets, type PackageBouquets } from "@/lib/goldenott";
+import { countryOfCategory } from "@/lib/catalog-countries";
 
 /**
  * Aperçu public du catalogue (/catalogue).
@@ -72,14 +73,16 @@ export async function refreshCatalog(): Promise<Record<string, number> | null> {
       return n > 0 ? new Date(n * 1000).toISOString() : null;
     });
     const ratings = items.map((r) => String(r.rating ?? "").slice(0, 10));
+    const countries = categories.map((c) => countryOfCategory(c));
     await sql`DELETE FROM catalog_items WHERE kind = ${kind}`;
     // Insertion groupée par lots (unnest) pour rester rapide sur ~20 000 lignes.
     for (let i = 0; i < names.length; i += 5000) {
       await sql`
-        INSERT INTO catalog_items (kind, name, category, added_at, rating)
-        SELECT ${kind}, n, c, d::timestamptz, r
+        INSERT INTO catalog_items (kind, name, category, added_at, rating, country)
+        SELECT ${kind}, n, c, d::timestamptz, r, k
         FROM unnest(${names.slice(i, i + 5000)}::text[], ${categories.slice(i, i + 5000)}::text[],
-                    ${dates.slice(i, i + 5000)}::text[], ${ratings.slice(i, i + 5000)}::text[]) AS t(n, c, d, r)
+                    ${dates.slice(i, i + 5000)}::text[], ${ratings.slice(i, i + 5000)}::text[],
+                    ${countries.slice(i, i + 5000)}::text[]) AS t(n, c, d, r, k)
       `;
     }
     out[kind] = names.length;
@@ -102,21 +105,40 @@ export async function catalogStats(): Promise<CatalogStats> {
   return s;
 }
 
-/** Catégories de chaînes avec leur nombre de chaînes (les plus fournies d'abord). */
-export async function liveCategories(): Promise<{ category: string; n: number }[]> {
+/** Pays présents dans le catalogue, avec le nombre de films + séries + chaînes. */
+export async function catalogCountries(): Promise<{ code: string; n: number }[]> {
+  return (await sql`
+    SELECT country AS code, COUNT(*)::int AS n FROM catalog_items
+    WHERE country <> '' AND category !~* '(adult|xxx|18\\+|porn)'
+    GROUP BY country ORDER BY n DESC
+  `) as unknown as { code: string; n: number }[];
+}
+
+/**
+ * Catégories de chaînes avec leur nombre de chaînes (les plus fournies
+ * d'abord), éventuellement limitées à certains pays.
+ */
+export async function liveCategories(countries: string[] = []): Promise<{ category: string; n: number }[]> {
   return (await sql`
     SELECT category, COUNT(*)::int AS n FROM catalog_items
     WHERE kind = 'live' AND category <> '' AND category !~* '(adult|xxx|18\\+|porn)'
+      AND (${countries.length === 0} OR country = ANY(${countries}::text[]))
     GROUP BY category ORDER BY n DESC LIMIT 60
   `) as unknown as { category: string; n: number }[];
 }
 
-export async function latest(kind: "movie" | "series", limit = 24): Promise<{ name: string; category: string; rating: string }[]> {
+/** Derniers films / séries ajoutés, éventuellement limités à certains pays. */
+export async function latest(
+  kind: "movie" | "series",
+  limit = 24,
+  countries: string[] = [],
+): Promise<{ name: string; category: string; rating: string; country: string }[]> {
   return (await sql`
-    SELECT name, category, rating FROM catalog_items
+    SELECT name, category, rating, country FROM catalog_items
     WHERE kind = ${kind} AND category !~* '(adult|xxx|18\\+|porn)'
+      AND (${countries.length === 0} OR country = ANY(${countries}::text[]))
     ORDER BY added_at DESC NULLS LAST LIMIT ${limit}
-  `) as unknown as { name: string; category: string; rating: string }[];
+  `) as unknown as { name: string; category: string; rating: string; country: string }[];
 }
 
 /** Recherche de chaînes / films / séries par nom (hors contenu adulte). */

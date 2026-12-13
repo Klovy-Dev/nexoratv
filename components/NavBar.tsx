@@ -13,13 +13,12 @@ const LINKS = [
   { href: "/commander", label: "Offres" },
   { href: "/catalogue", label: "Catalogue" },
   { href: "/tuto", label: "Installer" },
-  { href: "/avis", label: "Avis" },
-  { href: "/aide", label: "Aide" },
 ];
 
 const MORE_LINKS = [
+  { href: "/avis", label: "Avis" },
+  { href: "/aide", label: "Aide" },
   { href: "/telecharger", label: "Télécharger l'app" },
-  { href: "/concours", label: "Concours" },
 ];
 
 const SOCIAL_LINKS = [
