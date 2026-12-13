@@ -177,7 +177,8 @@ async function alertAdmin(thread: Thread, body: string): Promise<void> {
       `💬 <b>Nouveau message sur le chat</b>\n` +
         `<b>${escapeTelegram(who)}</b> (${kind}) · ${escapeTelegram(thread.email || "sans e-mail")}\n\n` +
         `${escapeTelegram(body.slice(0, 1500))}\n\n` +
-        `<a href="${escapeTelegram(link)}">Répondre dans l'admin</a>`,
+        `↩️ <i>Répondez à ce message pour répondre au client (/fin pour terminer).</i>\n` +
+        `<a href="${escapeTelegram(link)}">Ouvrir dans l'admin</a> · #chat${thread.id}`,
     ),
     (async () => {
       const to = await notifyEmail();

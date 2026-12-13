@@ -19,7 +19,7 @@ export function escapeTelegram(s: string): string {
 }
 
 /** Envoie un message (HTML Telegram : <b>, <i>, <a>, <code>) à l'admin. */
-export async function notifyAdminTelegram(html: string): Promise<void> {
+export async function notifyAdminTelegram(html: string, replyToMessageId?: number): Promise<void> {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_ADMIN_CHAT_ID;
   if (!token || !chatId) return;
@@ -32,6 +32,7 @@ export async function notifyAdminTelegram(html: string): Promise<void> {
         text: html.slice(0, 4000),
         parse_mode: "HTML",
         disable_web_page_preview: true,
+        ...(replyToMessageId ? { reply_to_message_id: replyToMessageId } : {}),
       }),
       signal: AbortSignal.timeout(8000),
     });
