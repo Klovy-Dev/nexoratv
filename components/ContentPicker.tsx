@@ -16,7 +16,12 @@ const EMPTY: ContentPrefs = { live: [], movies: [], series: [] };
  * Envoie content_live, content_movies, content_series (listes séparées par
  * des virgules ; vide = tout le catalogue).
  */
-export default function ContentPicker() {
+export default function ContentPicker({
+  available,
+}: {
+  /** pays / langues ayant des bouquets, par type de contenu (lib/bouquet-select.ts) */
+  available: Record<ContentKind, ContentLang[]>;
+}) {
   const [same, setSame] = useState(true);
   const [prefs, setPrefs] = useState<ContentPrefs>(EMPTY);
 
@@ -64,6 +69,8 @@ export default function ContentPicker() {
 
       {rows.map((row) => {
         const current = prefs[row.kinds[0]];
+        const offered = new Set(row.kinds.flatMap((k) => available[k]));
+        const langs = CONTENT_LANGS.filter((l) => offered.has(l.id));
         return (
           <div className="cp-row" key={row.title}>
             <span className="cp-row-title">
@@ -78,7 +85,7 @@ export default function ContentPicker() {
               >
                 🌐 Tout le catalogue
               </button>
-              {CONTENT_LANGS.map((l) => (
+              {langs.map((l) => (
                 <button
                   key={l.id}
                   type="button"

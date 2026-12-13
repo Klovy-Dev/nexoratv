@@ -8,17 +8,46 @@
  * provisioning applique le template « French » (comme want_french).
  */
 
+/**
+ * Pays / langues proposables. Le menu client n'affiche que ceux qui ont au
+ * moins un groupe de bouquets classé dans /admin/bouquets (sinon les 9
+ * premiers, tant que rien n'est classé). Ordre = ordre d'affichage.
+ */
 export const CONTENT_LANGS = [
-  { id: "fr", label: "Français", flag: "🇫🇷", hint: "France, Belgique, Suisse, Québec" },
-  { id: "en", label: "Anglais", flag: "🇬🇧", hint: "Royaume-Uni, États-Unis" },
-  { id: "ar", label: "Arabe & Maghreb", flag: "🌙", hint: "Maroc, Algérie, Tunisie, Moyen-Orient" },
-  { id: "es", label: "Espagnol", flag: "🇪🇸", hint: "Espagne, Amérique latine" },
-  { id: "pt", label: "Portugais", flag: "🇵🇹", hint: "Portugal, Brésil" },
+  { id: "fr", label: "Français", flag: "🇫🇷", hint: "France" },
+  { id: "be", label: "Belgique", flag: "🇧🇪", hint: "Belgique" },
+  { id: "ch", label: "Suisse", flag: "🇨🇭", hint: "Suisse" },
+  { id: "qc", label: "Québec / Canada", flag: "🇨🇦", hint: "Québec, Canada" },
+  { id: "en", label: "Anglais", flag: "🇬🇧", hint: "Royaume-Uni, Irlande" },
+  { id: "us", label: "États-Unis", flag: "🇺🇸", hint: "États-Unis" },
+  { id: "ar", label: "Arabe & Maghreb", flag: "🌙", hint: "Moyen-Orient, Golfe, Maghreb" },
+  { id: "ma", label: "Maroc", flag: "🇲🇦", hint: "Maroc" },
+  { id: "dz", label: "Algérie", flag: "🇩🇿", hint: "Algérie" },
+  { id: "tn", label: "Tunisie", flag: "🇹🇳", hint: "Tunisie" },
+  { id: "es", label: "Espagnol", flag: "🇪🇸", hint: "Espagne" },
+  { id: "latino", label: "Amérique latine", flag: "🌎", hint: "Mexique, Argentine, Colombie…" },
+  { id: "pt", label: "Portugais", flag: "🇵🇹", hint: "Portugal" },
+  { id: "br", label: "Brésil", flag: "🇧🇷", hint: "Brésil" },
   { id: "it", label: "Italien", flag: "🇮🇹", hint: "Italie" },
   { id: "de", label: "Allemand", flag: "🇩🇪", hint: "Allemagne, Autriche" },
+  { id: "nl", label: "Néerlandais", flag: "🇳🇱", hint: "Pays-Bas, Flandre" },
   { id: "tr", label: "Turc", flag: "🇹🇷", hint: "Turquie" },
+  { id: "pl", label: "Polonais", flag: "🇵🇱", hint: "Pologne" },
+  { id: "ro", label: "Roumain", flag: "🇷🇴", hint: "Roumanie, Moldavie" },
+  { id: "ru", label: "Russe", flag: "🇷🇺", hint: "Russie, Ukraine" },
+  { id: "gr", label: "Grec", flag: "🇬🇷", hint: "Grèce, Chypre" },
+  { id: "al", label: "Albanais", flag: "🇦🇱", hint: "Albanie, Kosovo" },
+  { id: "exyu", label: "Balkans (ex-Yougoslavie)", flag: "🇷🇸", hint: "Serbie, Croatie, Bosnie…" },
+  { id: "kurd", label: "Kurde", flag: "☀️", hint: "Kurdistan" },
+  { id: "fa", label: "Persan", flag: "🇮🇷", hint: "Iran, Afghanistan" },
+  { id: "in", label: "Inde", flag: "🇮🇳", hint: "Inde" },
+  { id: "pk", label: "Pakistan", flag: "🇵🇰", hint: "Pakistan" },
+  { id: "asia", label: "Asie", flag: "🌏", hint: "Chine, Japon, Corée, Philippines…" },
   { id: "af", label: "Afrique", flag: "🌍", hint: "Afrique de l'Ouest et centrale" },
 ] as const;
+
+/** Affichés tant qu'aucun groupe de bouquets n'est classé dans l'admin. */
+export const DEFAULT_LANG_IDS = ["fr", "en", "ar", "es", "pt", "it", "de", "tr", "af"] as const;
 
 export type ContentLang = (typeof CONTENT_LANGS)[number]["id"];
 

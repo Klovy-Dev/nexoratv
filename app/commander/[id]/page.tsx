@@ -11,6 +11,7 @@ import {
   userById,
 } from "@/lib/data";
 import { checkTrialGuard } from "@/lib/trial-guard";
+import { availableLangs } from "@/lib/bouquet-select";
 import TrialEmailVerify from "./TrialEmailVerify";
 import { goldenottConfigured } from "@/lib/goldenott";
 import { isTrialPackage, loadGoldenottCatalog, trialPackageIds } from "@/lib/goldenott-catalog";
@@ -167,6 +168,7 @@ export default async function OrderStepPage({
                 )}
                 <OrderPageForm
                   vouchers={vouchers}
+                  contentLangs={isFreeOffer ? null : await availableLangs()}
                   offer={{
                     id: offer.id,
                     title: offer.title,

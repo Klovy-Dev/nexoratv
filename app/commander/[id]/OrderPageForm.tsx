@@ -10,6 +10,7 @@ import { LockIcon } from "@/components/icons";
 import VoucherPicker from "@/components/VoucherPicker";
 import DeviceFields from "@/components/DeviceFields";
 import ContentPicker from "@/components/ContentPicker";
+import type { ContentKind, ContentLang } from "@/lib/content-prefs";
 import { voucherDiscountCents, type UsableVoucher } from "@/lib/voucher-format";
 
 const initial: FormState = {};
@@ -34,10 +35,13 @@ export default function OrderPageForm({
   paypalEnabled,
   bitcoinEnabled,
   vouchers = [],
+  contentLangs = null,
 }: {
   offer: OrderStepOffer;
   paypalEnabled: boolean;
   bitcoinEnabled: boolean;
+  /** pays / langues proposés dans le menu « Vos langues » (hors essai) */
+  contentLangs?: Record<ContentKind, ContentLang[]> | null;
   /** bons cadeaux du client applicables à cette offre */
   vouchers?: UsableVoucher[];
 }) {
@@ -105,7 +109,7 @@ export default function OrderPageForm({
         )}
       </div>
 
-      {!isTrialOffer && <ContentPicker />}
+      {!isTrialOffer && contentLangs && <ContentPicker available={contentLangs} />}
 
       {showScreens && (
         <div className="form-group">
