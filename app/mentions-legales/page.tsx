@@ -12,25 +12,21 @@ export default function MentionsLegalesPage() {
         Le site <strong>NexoraTV</strong> est édité par :
       </p>
       <ul>
-        <li>Raison sociale : [Nom de la société ou de l&apos;exploitant]</li>
-        <li>Forme juridique : [SARL / SAS / auto-entrepreneur…]</li>
-        <li>Capital social : [le cas échéant]</li>
-        <li>Siège social : [Adresse complète]</li>
-        <li>Immatriculation : [SIREN / RCS / registre du commerce local]</li>
-        <li>Numéro de TVA intracommunautaire : [le cas échéant]</li>
+        <li>Raison sociale : NexoraTV</li>
         <li>
           Adresse e-mail :{" "}
           <a href="mailto:contact@nexoratv.example">contact@nexoratv.example</a>
         </li>
-        <li>Directeur de la publication : [Nom du responsable]</li>
+        <li>Directeur de la publication : NexoraTV</li>
       </ul>
 
       <h2>2. Hébergement</h2>
       <p>
         Le site est hébergé par <strong>Vercel Inc.</strong>, 340 S Lemon Ave
         #4133, Walnut, CA 91789, États-Unis — <a href="https://vercel.com">vercel.com</a>.
-        La base de données est hébergée par le fournisseur PostgreSQL choisi
-        (par ex. Neon, <a href="https://neon.tech">neon.tech</a>).
+        La base de données est hébergée par <strong>Neon</strong> (serveurs
+        situés dans l&apos;Union européenne, Francfort) —{" "}
+        <a href="https://neon.tech">neon.tech</a>.
       </p>
 
       <h2>3. Propriété intellectuelle</h2>

@@ -20,10 +20,6 @@ export default function LegalShell({
         <div className="container legal">
           <p className="updated">Dernière mise à jour : {today}</p>
           {children}
-          <p className="muted" style={{ marginTop: 36, fontSize: "0.85rem" }}>
-            Modèle indicatif à compléter (champs entre crochets) et à faire
-            valider juridiquement avant mise en production.
-          </p>
         </div>
       </section>
     </>
