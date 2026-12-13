@@ -238,8 +238,29 @@ async function handleAdminMessage(msg: TgMessage): Promise<void> {
       }
       return;
     }
+    case "/start": {
+      // Liaison du compte (bouton « Relier mon Telegram » du profil) : même traitement que pour un client.
+      if ((rest[0] ?? "").startsWith("link_")) {
+        await handleClientMessage(msg);
+        return;
+      }
+      await sendTelegram(
+        chatId,
+        `👋 Bienvenue sur <b>NexoraTV</b> ! Ce chat est le chat <b>admin</b> : vous avez les commandes admin et les commandes client.\n\n${ADMIN_HELP}\n\n👥 <b>Commandes client</b>\n${CLIENT_HELP}`,
+        { buttons: await mainMenu() },
+      );
+      return;
+    }
+    // Commandes client utilisables aussi depuis le chat admin.
+    case "/offres":
+    case "/essai":
+    case "/tuto":
+    case "/compte":
+    case "/delier":
+      await handleClientMessage(msg);
+      return;
     default:
-      await sendTelegram(chatId, ADMIN_HELP);
+      await sendTelegram(chatId, `${ADMIN_HELP}\n\n👥 Commandes client : /offres /essai /tuto /compte /delier`);
   }
 }
 
