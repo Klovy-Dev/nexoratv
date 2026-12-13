@@ -1,131 +1,102 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DISCORD_INVITE_URL } from "@/lib/community-links";
-import { GameControllerIcon, ChatIcon, MailIcon, TrashIcon } from "@/components/icons";
+import { DISCORD_INVITE_URL, TELEGRAM_INVITE_URL } from "@/lib/community-links";
+import { botUsername } from "@/lib/telegram";
 
 export const metadata: Metadata = {
-  title: "Support",
+  title: "Contact",
   description:
-    "Contacter NexoraTV : support par Telegram, e-mail pour les demandes écrites, suppression de compte.",
+    "Contacter NexoraTV : chat en direct, bot Telegram, communauté Discord et Telegram, e-mail pour les demandes écrites.",
 };
 
-const TELEGRAM_URL = "https://t.me/+sY5fAIgqlLkzYjQ0";
 const SUPPORT_EMAIL = "contact@nexoratv.fr";
 
 export default function ContactPage() {
+  const channels = [
+    {
+      icon: "💬",
+      title: "Chat en direct",
+      text: "Le plus simple : écrivez-nous depuis n'importe quelle page du site (bulle en bas à droite). Commandes, activation, aide technique.",
+      cta: { href: "/?chat=1", label: "Ouvrir le chat", primary: true, external: false },
+    },
+    {
+      icon: "🤖",
+      title: "Bot Telegram",
+      text: "Écrivez au bot NexoraTV : votre message arrive directement à l'équipe et la réponse vous revient sur Telegram.",
+      cta: { href: `https://t.me/${botUsername()}`, label: `@${botUsername()}`, primary: true, external: true },
+    },
+    {
+      icon: "✈️",
+      title: "Communauté Telegram",
+      text: "Annonces, nouveautés, promotions et entraide entre utilisateurs.",
+      cta: { href: TELEGRAM_INVITE_URL, label: "Rejoindre le Telegram", primary: false, external: true },
+    },
+    {
+      icon: "🎮",
+      title: "Communauté Discord",
+      text: "Salons d'entraide, FAQ, annonces de mises à jour et suggestions.",
+      cta: { href: DISCORD_INVITE_URL, label: "Rejoindre le Discord", primary: false, external: true },
+    },
+    {
+      icon: "✉️",
+      title: "Demandes écrites & légales",
+      text: "Facturation, réclamations, presse, protection des données (exercice de vos droits RGPD).",
+      cta: { href: `mailto:${SUPPORT_EMAIL}`, label: SUPPORT_EMAIL, primary: false, external: false },
+    },
+    {
+      icon: "🗑️",
+      title: "Supprimer mon compte",
+      text: "Demandez-le depuis le chat ou par e-mail avec l'adresse de votre compte : compte et données supprimés sous 30 jours.",
+      cta: { href: "/?chat=1", label: "Demander la suppression", primary: false, external: false },
+    },
+  ];
+
   return (
-    <>
-      <section className="page-hero">
+    <div className="tu-page">
+      <section className="tu-hero">
         <div className="container">
-          <span className="eyebrow">Support</span>
+          <span className="eyebrow">Contact</span>
           <h1>
-            Une question, un problème,{" "}
-            <span className="gradient-text">une idée&nbsp;?</span>
+            Une question ? <span className="neon-text">On vous répond</span>
           </h1>
-          <p className="lead" style={{ marginInline: "auto" }}>
-            L&apos;équipe NexoraTV est joignable directement. Choisissez le canal
-            adapté à votre demande.
+          <p className="lead">
+            La plupart des réponses sont dans le{" "}
+            <Link href="/aide" style={{ color: "var(--cyan)" }}>centre d&apos;aide</Link>. Sinon, choisissez le
+            canal qui vous convient.
           </p>
         </div>
       </section>
 
-      <section style={{ paddingTop: 30, paddingBottom: 20 }}>
+      <section className="tu-body">
         <div className="container">
-          <div className="grid">
-            <div className="card">
-              <div className="card-icon">
-                <GameControllerIcon />
+          <div className="contact-grid">
+            {channels.map((c) => (
+              <div key={c.title} className={`contact-card${c.cta.primary ? " is-main" : ""}`}>
+                <span className="contact-icon" aria-hidden="true">{c.icon}</span>
+                <h3>{c.title}</h3>
+                <p>{c.text}</p>
+                {c.cta.external ? (
+                  <a href={c.cta.href} target="_blank" rel="noopener noreferrer" className={`btn btn-block ${c.cta.primary ? "btn-primary" : "btn-ghost"}`}>
+                    {c.cta.label}
+                  </a>
+                ) : c.cta.href.startsWith("mailto:") ? (
+                  <a href={c.cta.href} className="btn btn-block btn-ghost">{c.cta.label}</a>
+                ) : (
+                  <Link href={c.cta.href} className={`btn btn-block ${c.cta.primary ? "btn-primary" : "btn-ghost"}`}>
+                    {c.cta.label}
+                  </Link>
+                )}
               </div>
-              <h3>Communauté Discord</h3>
-              <p>
-                Posez vos questions aux autres utilisateurs et à l&apos;équipe,
-                suivez les annonces de mises à jour et proposez vos idées. FAQ et
-                salons d&apos;entraide sur place.
-              </p>
-              <a
-                className="btn btn-primary"
-                href={DISCORD_INVITE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ marginTop: 16 }}
-              >
-                Rejoindre le Discord
-              </a>
-            </div>
-
-            <div className="card">
-              <div className="card-icon">
-                <ChatIcon />
-              </div>
-              <h3>Support Telegram</h3>
-              <p>
-                Le moyen le plus rapide de nous joindre : commandes, activation,
-                aide technique. On répond sous 24&nbsp;h ouvrées, et 7j/7 pour
-                les urgences techniques.
-              </p>
-              <a
-                className="btn btn-primary"
-                href={TELEGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ marginTop: 16 }}
-              >
-                Ouvrir Telegram
-              </a>
-            </div>
-
-            <div className="card">
-              <div className="card-icon">
-                <MailIcon />
-              </div>
-              <h3>Demandes écrites &amp; questions légales</h3>
-              <p>
-                Facturation, réclamations, presse, questions relatives aux
-                mentions légales ou à la protection des données.
-              </p>
-              <p className="muted" style={{ marginTop: 4 }}>
-                Le support technique et les commandes se traitent sur Telegram,
-                pas par e-mail.
-              </p>
-              <a
-                className="btn btn-ghost"
-                href={`mailto:${SUPPORT_EMAIL}`}
-                style={{ marginTop: 16 }}
-              >
-                {SUPPORT_EMAIL}
-              </a>
-            </div>
-
-            <div className="card">
-              <div className="card-icon">
-                <TrashIcon />
-              </div>
-              <h3>Supprimer mon compte</h3>
-              <p>
-                Envoyez la demande depuis le compte Telegram ou l&apos;adresse
-                e-mail associés à votre compte. Le compte et les données
-                personnelles associées sont supprimés sous 30&nbsp;jours.
-              </p>
-              <a
-                className="btn btn-ghost"
-                href={TELEGRAM_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ marginTop: 16 }}
-              >
-                Demander la suppression
-              </a>
-            </div>
+            ))}
           </div>
 
           <p className="muted" style={{ marginTop: 32, textAlign: "center" }}>
-            Voir aussi la{" "}
-            <Link href="/confidentialite">politique de confidentialité</Link>, les{" "}
+            Voir aussi la <Link href="/confidentialite">politique de confidentialité</Link>, les{" "}
             <Link href="/conditions">conditions d&apos;utilisation</Link> et les{" "}
             <Link href="/mentions-legales">mentions légales</Link>.
           </p>
         </div>
       </section>
-    </>
+    </div>
   );
 }
