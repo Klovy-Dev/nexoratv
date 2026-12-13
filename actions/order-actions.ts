@@ -28,7 +28,7 @@ import {
   resolveProvisioningOptions,
   validateLineCredentials,
 } from "@/lib/goldenott-provision";
-import { lineM3uUrl } from "@/lib/goldenott";
+import { getPackageBouquets, lineM3uUrl } from "@/lib/goldenott";
 import { appOrigin } from "@/lib/mail";
 import { errMessages, fulfillPaidOrder } from "@/lib/order-fulfillment";
 import { ORDERS_DISABLED, ORDERS_DISABLED_MESSAGE } from "@/lib/orders-maintenance";
@@ -46,7 +46,8 @@ import {
 } from "@/lib/vouchers";
 import type { GoldenottCatalog } from "@/lib/goldenott-catalog";
 import { checkTrialGuard, markTrialUsed, parseDevice } from "@/lib/trial-guard";
-import { isFrenchOnly, prefsFromForm } from "@/lib/content-prefs";
+import { bouquetIdsFromForm, type ContentPrefs } from "@/lib/content-prefs";
+import { prefsFromSelection } from "@/lib/bouquet-select";
 
 /**
  * Bon cadeau choisi par le client (champ `voucher_id`, facultatif) : vérifie
@@ -198,7 +199,7 @@ export async function createOrderAction(
   const offerId = Number(formData.get("offer_id")) || 0;
   const customerNote = str(formData.get("customer_note")).slice(0, 500);
   const wantAdult = formData.get("want_adult") === "on";
-  let wantFrench = formData.get("want_french") === "on";
+  const wantFrench = formData.get("want_french") === "on";
   let mac = str(formData.get("mac"));
 
   const offer = await offerById(offerId);
@@ -245,10 +246,20 @@ export async function createOrderAction(
     if (guard) return { fieldErrors: [guard.message] };
   }
 
-  // Langues choisies pour les chaînes / films / séries (hors essai). Tout en
-  // français = template « French », comme l'ancienne case « français uniquement ».
-  const contentPrefs = isTrial || isFreeTrial ? null : prefsFromForm(formData);
-  if (contentPrefs && isFrenchOnly(contentPrefs)) wantFrench = true;
+  // Bouquets cochés et ordonnés par le client (hors essai), vérifiés contre
+  // le catalogue du forfait. Catalogue illisible → tout le catalogue.
+  let contentPrefs: ContentPrefs | null = null;
+  const pickedIds = isTrial || isFreeTrial ? [] : bouquetIdsFromForm(formData);
+  if (pickedIds.length > 0 && offer.kind !== "code") {
+    try {
+      contentPrefs = prefsFromSelection(
+        await getPackageBouquets(offer.goldenott_package_id),
+        pickedIds,
+      );
+    } catch (err) {
+      console.error("[commande] bouquets du forfait illisibles :", err);
+    }
+  }
 
   if (offer.kind === "mag") {
     if (!mac) return { fieldErrors: ["Renseignez l'adresse MAC de votre boîtier."] };

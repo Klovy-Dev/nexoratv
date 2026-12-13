@@ -11,9 +11,8 @@ import {
   userById,
 } from "@/lib/data";
 import { checkTrialGuard } from "@/lib/trial-guard";
-import { availableLangs } from "@/lib/bouquet-select";
 import TrialEmailVerify from "./TrialEmailVerify";
-import { goldenottConfigured } from "@/lib/goldenott";
+import { getPackageBouquets, goldenottConfigured, type PackageBouquets } from "@/lib/goldenott";
 import { isTrialPackage, loadGoldenottCatalog, trialPackageIds } from "@/lib/goldenott-catalog";
 import { paypalConfigured } from "@/lib/paypal";
 import { bitcoinConfigured } from "@/lib/bitcoin";
@@ -79,6 +78,18 @@ export default async function OrderStepPage({
   let trialRefused: string | null = null;
   let needEmailCode = false;
   let userEmail = "";
+  // Bouquets du forfait que le client coche et ordonne (hors essai et codes).
+  // Catalogue illisible : menu masqué, la ligne aura tout le catalogue.
+  let packageBouquets: PackageBouquets | null = null;
+  if (!isFreeOffer && offer.kind !== "code") {
+    try {
+      const b = await getPackageBouquets(offer.goldenott_package_id);
+      if (b.live.length + b.vod.length + b.series.length > 0) packageBouquets = b;
+    } catch (err) {
+      console.error(`[commande] bouquets du forfait ${offer.goldenott_package_id} illisibles :`, err);
+    }
+  }
+
   // Toute offre à 0 € est contrôlée, même si le catalogue GoldenOTT est injoignable.
   if (isFreeOffer && !trialLocked) {
     const ip = await clientIp();
@@ -168,7 +179,7 @@ export default async function OrderStepPage({
                 )}
                 <OrderPageForm
                   vouchers={vouchers}
-                  contentLangs={isFreeOffer ? null : await availableLangs()}
+                  bouquets={packageBouquets}
                   offer={{
                     id: offer.id,
                     title: offer.title,

@@ -586,11 +586,10 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
   // { live: ["fr","en"], movies: [], series: ["fr"] } — liste vide = tout.
   await raw`ALTER TABLE iptv_orders ADD COLUMN IF NOT EXISTS content_prefs JSONB`;
 
-  /* ---------- v29 : langue de chaque groupe de bouquets GoldenOTT ---------- */
+  /* ---------- v29 : (obsolète) langue de chaque groupe de bouquets ---------- */
 
-  // Réglé dans /admin/bouquets. kind = live | vod | series ; lang = un id de
-  // lib/content-prefs.ts, ou 'always' (toujours inclus quel que soit le
-  // choix). Groupe absent = inclus seulement avec « Tout le catalogue ».
+  // Table créée par une version intermédiaire du site de dev, plus utilisée :
+  // le client choisit maintenant directement ses bouquets à la commande.
   await raw`
     CREATE TABLE IF NOT EXISTS bouquet_langs (
       kind       TEXT NOT NULL,

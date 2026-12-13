@@ -10,7 +10,7 @@ import { LockIcon } from "@/components/icons";
 import VoucherPicker from "@/components/VoucherPicker";
 import DeviceFields from "@/components/DeviceFields";
 import ContentPicker from "@/components/ContentPicker";
-import type { ContentKind, ContentLang } from "@/lib/content-prefs";
+import type { PackageBouquets } from "@/lib/goldenott";
 import { voucherDiscountCents, type UsableVoucher } from "@/lib/voucher-format";
 
 const initial: FormState = {};
@@ -35,13 +35,13 @@ export default function OrderPageForm({
   paypalEnabled,
   bitcoinEnabled,
   vouchers = [],
-  contentLangs = null,
+  bouquets = null,
 }: {
   offer: OrderStepOffer;
   paypalEnabled: boolean;
   bitcoinEnabled: boolean;
-  /** pays / langues proposés dans le menu « Vos langues » (hors essai) */
-  contentLangs?: Record<ContentKind, ContentLang[]> | null;
+  /** bouquets du forfait à cocher / ordonner (hors essai) ; null = menu masqué */
+  bouquets?: PackageBouquets | null;
   /** bons cadeaux du client applicables à cette offre */
   vouchers?: UsableVoucher[];
 }) {
@@ -109,7 +109,7 @@ export default function OrderPageForm({
         )}
       </div>
 
-      {!isTrialOffer && contentLangs && <ContentPicker available={contentLangs} />}
+      {!isTrialOffer && bouquets && <ContentPicker catalog={bouquets} />}
 
       {showScreens && (
         <div className="form-group">

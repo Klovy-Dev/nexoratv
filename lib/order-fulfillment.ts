@@ -15,7 +15,7 @@ import { notifyOrderWebhook } from "@/lib/discord-webhook";
 import { formatPrice } from "@/lib/validation";
 import type { OrderView } from "@/lib/types";
 import { applyVoucherAfterFulfillment } from "@/lib/vouchers";
-import { isEverything, isFrenchOnly, prefsFromDb, prefsSummary } from "@/lib/content-prefs";
+import { prefsFromDb, prefsSummary } from "@/lib/content-prefs";
 import { bouquetIdsForOrder } from "@/lib/bouquet-select";
 
 /**
@@ -139,19 +139,16 @@ async function fulfillRenewal(order: OrderView): Promise<void> {
 }
 
 /**
- * Note de la ligne sur le panel GoldenOTT : langues choisies à la commande
- * (à appliquer sur les bouquets) + message du client.
+ * Note de la ligne sur le panel GoldenOTT : bouquets choisis à la commande
+ * (appliqués, ou à reprendre à la main si GoldenOTT les a refusés) +
+ * message du client.
  */
 function provisioningNote(order: OrderView, bouquetIds: number[] | null = null): string {
   const prefs = prefsFromDb(order.content_prefs);
   const parts: string[] = [];
-  if (prefs && !isEverything(prefs)) {
-    const how = bouquetIds
-      ? ` (${bouquetIds.length} bouquets appliqués)`
-      : isFrenchOnly(prefs)
-        ? " (template French)"
-        : " (à appliquer à la main)";
-    parts.push(`Langues — ${prefsSummary(prefs)}${how}`);
+  if (prefs) {
+    const how = bouquetIds ? "appliqués" : "NON appliqués, à reprendre à la main";
+    parts.push(`Bouquets choisis (${how}) — ${prefsSummary(prefs)}`);
   }
   if (order.customer_note) parts.push(order.customer_note);
   return parts.join("\n");
@@ -165,10 +162,10 @@ async function fulfillNewOrder(order: OrderView): Promise<void> {
   const creds = order.kind === "line" ? prepareLineCredentials("", "") : undefined;
   const { isAdult, templateId } = resolveProvisioningOptions(order, catalog);
 
-  // Langues choisies → bouquets précis (sauf « français » seul : template French).
+  // Bouquets cochés et ordonnés par le client (prioritaires sur le template).
   const prefs = prefsFromDb(order.content_prefs);
   let bouquetIds: number[] | null = null;
-  if (prefs && !isFrenchOnly(prefs) && order.kind !== "code") {
+  if (prefs && order.kind !== "code") {
     try {
       bouquetIds = await bouquetIdsForOrder(order.package_id, prefs, isAdult);
     } catch (err) {
