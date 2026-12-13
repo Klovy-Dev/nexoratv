@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import { maintenanceFlag } from "@/lib/maintenance-flag";
 
 const SESSION_COOKIE = "nexoratv_session";
 const PROTECTED = ["/profil", "/admin"];
@@ -73,7 +74,9 @@ export async function middleware(req: NextRequest) {
   const role = await currentRole(req);
 
   /* ---------- Mode maintenance (site fermé sauf admin) ---------- */
-  if (process.env.MAINTENANCE_MODE === "true" && role !== "admin") {
+  // MAINTENANCE_MODE (Vercel, redéploiement) ou interrupteur en base
+  // (/maintenance du bot Telegram, pris en compte en moins de 20 s).
+  if (role !== "admin" && (process.env.MAINTENANCE_MODE === "true" || (await maintenanceFlag()))) {
     const allowed = MAINTENANCE_ALLOW.some(
       (p) => pathname === p || pathname.startsWith(p + "/"),
     );
@@ -103,5 +106,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
+  // Runtime Node : nécessaire pour lire l'interrupteur de maintenance en base.
+  runtime: "nodejs",
   matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

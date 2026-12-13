@@ -98,7 +98,8 @@ const ADMIN_HELP =
   "🛠 <b>Commandes admin</b>\n" +
   "/stats — chiffres des dernières 24 h\n" +
   "/commandes — commandes à traiter\n" +
-  "/client <i>e-mail ou nom</i> — fiche d'un client\n\n" +
+  "/client <i>e-mail ou nom</i> — fiche d'un client\n" +
+  "/maintenance on | off — fermer / rouvrir le site\n\n" +
   "↩️ Répondez à une alerte du chat pour répondre au client (/fin pour terminer).";
 
 async function adminPendingOrders(chatId: number): Promise<void> {
@@ -215,6 +216,28 @@ async function handleAdminMessage(msg: TgMessage): Promise<void> {
     case "/client":
       await adminClientLookup(chatId, rest.join(" "));
       return;
+    case "/maintenance": {
+      const arg = (rest[0] ?? "").toLowerCase();
+      if (arg === "on" || arg === "off") {
+        await sql`
+          INSERT INTO app_meta (key, value) VALUES ('maintenance', ${arg})
+          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value
+        `;
+        await sendTelegram(
+          chatId,
+          arg === "on"
+            ? "🚧 <b>Maintenance activée</b> : le site affiche la page de maintenance aux visiteurs (en moins de 20 s). Vous gardez l'accès en tant qu'admin.\n/maintenance off pour rouvrir."
+            : "✅ <b>Site rouvert</b> : la maintenance est désactivée (en moins de 20 s).",
+        );
+      } else {
+        const r = (await sql`SELECT value FROM app_meta WHERE key = 'maintenance'`) as unknown as { value: string }[];
+        await sendTelegram(
+          chatId,
+          `État : ${r[0]?.value === "on" ? "🚧 en maintenance" : "✅ ouvert"}${process.env.MAINTENANCE_MODE === "true" ? "\n⚠️ MAINTENANCE_MODE est aussi activé sur Vercel." : ""}\n\nUsage : /maintenance on | off`,
+        );
+      }
+      return;
+    }
     default:
       await sendTelegram(chatId, ADMIN_HELP);
   }
