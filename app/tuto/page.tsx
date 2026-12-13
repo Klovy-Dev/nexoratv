@@ -1,95 +1,125 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { listPublishedTutoSections } from "@/lib/data";
+import { getCurrentUser } from "@/lib/auth";
+import { listPublishedTutoSections, subscriptionsForUser } from "@/lib/data";
+import { lineM3uUrl } from "@/lib/goldenott";
 import { markdownToHtml } from "@/lib/tuto-format";
+import TutoGuide, { type TutoCreds } from "./TutoGuide";
+import { TROUBLESHOOTING } from "./guides";
 
 export const metadata: Metadata = {
-  title: "Tuto — Installation & prise en main",
+  title: "Installer NexoraTV — guides par appareil",
   description:
-    "Guides d'installation et de configuration de NexoraTV : application, Xtream Codes, dépannage.",
+    "Guides d'installation pas à pas pour Fire TV Stick, Android TV, Smart TV Samsung et LG, iPhone, Apple TV, PC, Mac et boîtier MAG.",
 };
 
-// Régénère la page quand l'admin modifie une section (revalidatePath) ou
-// au plus toutes les 5 min.
-export const revalidate = 300;
+// Identifiants du client connecté intégrés aux étapes : rendu par requête.
+export const dynamic = "force-dynamic";
 
 export default async function TutoPage() {
-  const sections = await listPublishedTutoSections();
+  const [user, sections] = await Promise.all([getCurrentUser(), listPublishedTutoSections()]);
+
+  const creds: TutoCreds[] = user
+    ? (await subscriptionsForUser(user.id))
+        .filter((s) => s.status === "active")
+        .sort((a, b) => Number(a.expired) - Number(b.expired))
+        .map((s) => ({
+          id: s.id,
+          label: s.label,
+          kind: s.provider_kind ?? "line",
+          server: s.server_url,
+          user: s.username,
+          pass: s.password,
+          m3u: lineM3uUrl(s.server_url, s.username, s.password) ?? "",
+          mac: s.mac ?? "",
+          expired: s.expired,
+        }))
+    : [];
 
   return (
-    <>
-      <section className="page-hero">
+    <div className="tu-page">
+      <section className="tu-hero">
         <div className="container">
-          <span className="eyebrow">Tuto</span>
+          <span className="eyebrow">Installation</span>
           <h1>
-            Installation &amp; <span className="gradient-text">prise en main</span>
+            Installez NexoraTV <span className="neon-text">en 5 minutes</span>
           </h1>
-          <p className="lead" style={{ marginInline: "auto" }}>
-            Suivez les guides ci-dessous pour installer et configurer NexoraTV.
-            Une question&nbsp;? L&apos;équipe reste joignable.
+          <p className="lead">
+            Choisissez votre appareil, puis votre application : on vous guide
+            étape par étape
+            {user ? ", avec vos identifiants déjà prêts à copier." : "."}
           </p>
         </div>
       </section>
 
-      <section style={{ paddingTop: 40 }}>
-        <div className="container" style={{ maxWidth: 780 }}>
-          {sections.length === 0 ? (
-            <div className="panel reveal" style={{ textAlign: "center" }}>
-              <h2>Guides en préparation</h2>
-              <p className="muted">
-                Les tutoriels d&apos;installation arrivent très bientôt. En
-                attendant, contactez-nous pour être accompagné.
-              </p>
+      <section className="tu-body">
+        <div className="container">
+          <TutoGuide creds={creds} loggedIn={Boolean(user)} />
+
+          <div id="tu-depannage" className="tu-block">
+            <div className="neo-head">
+              <span className="eyebrow">Dépannage</span>
+              <h2>
+                Un souci ? <span className="neon-text">Les solutions</span>
+              </h2>
             </div>
-          ) : (
-            <div className="tuto-sections">
-              {sections.map((s, i) => (
-                <details
-                  key={s.id}
-                  className="tuto-item reveal"
-                  open={i === 0}
-                >
-                  <summary className="tuto-item-head">
-                    <span className="tuto-item-title">
-                      {s.icon && (
-                        <span className="tuto-section-icon">{s.icon}</span>
-                      )}
-                      <span>
-                        {s.title}
-                        {s.description && (
-                          <span className="tuto-item-desc">{s.description}</span>
-                        )}
-                      </span>
-                    </span>
-                    <span className="tuto-item-chevron" aria-hidden>
-                      ⌄
-                    </span>
-                  </summary>
-                  <div
-                    className="tuto-section-body"
-                    dangerouslySetInnerHTML={{ __html: markdownToHtml(s.body) }}
-                  />
+            <div className="home-faq">
+              {TROUBLESHOOTING.map(([q, a]) => (
+                <details key={q}>
+                  <summary>{q}</summary>
+                  <p>{a}</p>
                 </details>
               ))}
             </div>
+          </div>
+
+          {sections.length > 0 && (
+            <div className="tu-block">
+              <div className="neo-head">
+                <span className="eyebrow">À savoir</span>
+                <h2>
+                  Plus de <span className="neon-text">guides</span>
+                </h2>
+              </div>
+              <div className="home-faq">
+                {sections.map((s) => (
+                  <details key={s.id}>
+                    <summary>
+                      <span>
+                        {s.icon && <span aria-hidden="true">{s.icon} </span>}
+                        {s.title}
+                        {s.description && <small className="tu-sec-desc">{s.description}</small>}
+                      </span>
+                    </summary>
+                    <div
+                      className="tuto-section-body tu-sec-body"
+                      dangerouslySetInnerHTML={{ __html: markdownToHtml(s.body) }}
+                    />
+                  </details>
+                ))}
+              </div>
+            </div>
           )}
 
-          <div className="cta-band reveal" style={{ marginTop: 48 }}>
-            <h2>Besoin d&apos;aide&nbsp;?</h2>
+          <div className="home-cta tu-block">
+            <span className="eyebrow">Besoin d&apos;un coup de main ?</span>
+            <h2>
+              On vous <span className="neon-text">accompagne</span>
+            </h2>
             <p className="lead">
-              Notre équipe vous guide pas à pas pour la mise en route.
+              Notre équipe vous aide à installer NexoraTV sur votre appareil, 7j/7.
             </p>
-            <div className="hero-actions">
-              <Link href="/contact" className="btn btn-primary">
+            <div className="home-hero-actions">
+              <Link href="/contact" className="btn btn-primary btn-lg">
                 Nous contacter
               </Link>
-              <Link href="/commander" className="btn btn-ghost">
+              <Link href="/commander" className="btn btn-ghost btn-lg">
                 Voir les offres
               </Link>
             </div>
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
