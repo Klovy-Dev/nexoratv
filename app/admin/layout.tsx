@@ -18,10 +18,14 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const me = await requireAdmin();
   const pending = await pendingOrdersCount();
 
+  // Même design néon que le site public (app/neo.css), adapté à l'admin.
   return (
-    <div className="admin-shell">
+    <div className="neo neo-admin admin-shell">
+      <div className="neo-bg" aria-hidden="true" />
       <header className="admin-shell-header">
         <Link href="/admin" className="admin-shell-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" width={28} height={28} />
           Nexora<span>TV</span> <em>Admin</em>
         </Link>
         <div className="admin-shell-user">

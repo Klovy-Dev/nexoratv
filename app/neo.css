@@ -1126,3 +1126,111 @@
 .order-info > span { font-size: 1.2rem; line-height: 1.4; }
 .order-info p { margin: 0; font-size: 0.88rem; color: var(--text-muted); }
 .order-info strong { display: block; color: var(--text); margin-bottom: 2px; }
+
+/* ==========================================================================
+   Espace admin — design néon (app/admin/layout.tsx : .neo.neo-admin)
+   ========================================================================== */
+.neo-admin { background: transparent; }
+.neo.neo-admin .admin-shell-main section { padding: 28px 0 56px; }
+.neo-admin .container { max-width: 1320px; }
+.neo-admin h1, .neo-admin h2 { text-transform: none; }
+.neo-admin .panel h2 { font-size: 1.15rem; letter-spacing: 0.02em; }
+
+/* En-tête */
+.neo-admin .admin-shell-header {
+  height: 64px;
+  background: rgba(4, 5, 12, 0.7);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.6), rgba(139, 92, 246, 0.6), rgba(236, 72, 153, 0.5), transparent) 1;
+}
+.neo-admin .admin-shell-brand {
+  align-items: center; gap: 9px;
+  font-family: var(--font-neo); text-transform: uppercase; letter-spacing: 0.06em; font-size: 1.05rem;
+}
+.neo-admin .admin-shell-brand img { border-radius: 8px; filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.7)); }
+.neo-admin .admin-shell-brand span { background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.neo-admin .admin-shell-brand em {
+  font-family: var(--font-body); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.62rem;
+  color: var(--cyan); border-color: rgba(34, 211, 238, 0.45); background: rgba(34, 211, 238, 0.08);
+}
+
+/* Menu latéral par catégories */
+.neo-admin .admin-sidebar {
+  width: 236px; padding: 18px 12px; gap: 6px; overflow-y: auto;
+  border-right: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(8, 10, 24, 0.75), rgba(4, 5, 12, 0.6));
+  backdrop-filter: blur(10px);
+}
+.admin-nav-group { display: grid; gap: 2px; }
+.admin-nav-group + .admin-nav-group { margin-top: 6px; }
+.admin-nav-group-head {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 8px 10px; border: 0; background: none; cursor: pointer;
+  font-family: var(--font-neo); font-size: 0.72rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-muted);
+  border-radius: 8px; text-align: left;
+}
+.admin-nav-group-head span { flex: 1; }
+.admin-nav-group-head i { font-style: normal; font-size: 0.7rem; opacity: 0.7; }
+.admin-nav-group-head:hover:not(:disabled) { color: var(--text); background: rgba(59, 130, 246, 0.08); }
+.admin-nav-group-head:disabled { cursor: default; color: var(--cyan); }
+.admin-nav-group-head .admin-burger-dot { position: static; }
+.admin-nav-group-links { display: grid; gap: 2px; padding-left: 4px; border-left: 1px solid rgba(140, 160, 255, 0.12); margin-left: 10px; }
+.neo-admin .admin-sidebar a, .neo-admin .admin-nav-drawer a {
+  font-size: 0.9rem; padding: 9px 12px; border-radius: 10px; color: var(--text-muted);
+  border: 1px solid transparent;
+}
+.neo-admin .admin-sidebar a:hover, .neo-admin .admin-nav-drawer a:hover {
+  background: rgba(59, 130, 246, 0.1); color: var(--text);
+}
+.neo-admin .admin-sidebar a.active, .neo-admin .admin-nav-drawer a.active {
+  color: #fff; background: rgba(139, 92, 246, 0.2);
+  border-color: rgba(139, 92, 246, 0.55);
+  box-shadow: 0 0 18px -6px rgba(139, 92, 246, 0.9);
+}
+.neo-admin .admin-sidebar a svg { flex: none; }
+.neo-admin .admin-sidebar a.active svg { color: var(--cyan); filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.7)); }
+.neo-admin .admin-sidebar-badge { background: var(--pink); box-shadow: 0 0 10px rgba(236, 72, 153, 0.8); }
+.neo-admin .admin-burger-dot { background: var(--pink); }
+
+/* Mobile */
+.neo-admin .admin-mobile-bar { background: rgba(4, 5, 12, 0.9); }
+.neo-admin .admin-nav-drawer { background: rgba(6, 7, 18, 0.98); padding: 10px 12px; gap: 4px; }
+.neo-admin .admin-nav-drawer a { padding: 12px 14px; }
+
+/* Cartes, statistiques, tableaux */
+.neo-admin .panel { padding: 24px; }
+.neo-admin .stat {
+  background: linear-gradient(180deg, rgba(24, 28, 58, 0.8), rgba(10, 12, 28, 0.8));
+  border: 1px solid var(--border); border-radius: 16px;
+}
+.neo-admin .stat strong { font-family: var(--font-neo); background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.neo-admin .table-wrap { background: rgba(8, 10, 24, 0.6); border-color: var(--border); }
+.neo-admin table.data th {
+  background: rgba(20, 24, 52, 0.9); color: var(--cyan);
+  font-family: var(--font-neo); letter-spacing: 0.1em; font-size: 0.72rem;
+}
+.neo-admin table.data td { border-bottom-color: rgba(140, 160, 255, 0.08); }
+.neo-admin table.data tbody tr:hover { background: rgba(59, 130, 246, 0.07); }
+.neo-admin table.data a { color: #c4d4ff; }
+.neo-admin table.data a:hover { color: #fff; }
+
+/* Onglets, boutons, badges */
+.neo-admin .admin-tabs a, .neo-admin .admin-tabs button { border-color: var(--border-strong); }
+.neo-admin .admin-tabs a.active, .neo-admin .admin-tabs button.active {
+  background: var(--accent-grad); color: #fff; box-shadow: 0 0 18px -4px rgba(139, 92, 246, 0.8);
+}
+.neo-admin .btn { font-size: 0.8rem; }
+.neo-admin .btn-sm { padding: 8px 14px; font-size: 0.72rem; }
+.neo-admin .btn-danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+.neo-admin .badge-admin { background: rgba(139, 92, 246, 0.2); color: #d8c8ff; }
+.neo-admin .copy-btn:hover { background: var(--accent-grad); color: #fff; }
+.neo-admin .flash { border-radius: 12px; }
+.neo-admin .sub-admin-field .k { color: var(--text-muted); }
+.admin-nav-chevron {
+  width: 7px; height: 7px; flex: none; margin-right: 4px;
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg); transition: transform 0.2s;
+}
+.admin-nav-group.is-open .admin-nav-chevron { transform: rotate(45deg); }
