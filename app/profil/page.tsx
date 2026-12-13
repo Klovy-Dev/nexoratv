@@ -25,11 +25,12 @@ import {
   initials,
 } from "@/lib/validation";
 import CopyButton from "@/components/CopyButton";
+import QRCode from "qrcode";
 import SecretValue from "@/components/SecretValue";
 import NameForm from "./NameForm";
 import PasswordForm from "./PasswordForm";
 import DiscordLinkCard from "./DiscordLinkCard";
-import NewsletterCard from "./NewsletterCard";
+import NewsletterCard, { NewsletterInvite } from "./NewsletterCard";
 import TelegramCard from "./TelegramCard";
 import { sql } from "@/lib/db";
 import { marketingOptIn } from "@/lib/newsletter";
@@ -139,6 +140,19 @@ export default async function ProfilPage({
 
   const referralLink = referral ? `${origin}/inscription?ref=${referral.code}` : "";
 
+  // QR codes des liens M3U (affichés à la demande, SVG inline).
+  const qrSvgs = new Map<number, string>();
+  for (const s of subs) {
+    const m3u = (s.provider_kind ?? "line") === "line" ? lineM3uUrl(s.server_url, s.username, s.password) : null;
+    if (m3u) qrSvgs.set(s.id, await QRCode.toString(m3u, { type: "svg", margin: 1, width: 200 }));
+  }
+
+  // Tableau de bord : abonnement principal = actif qui expire en dernier.
+  const activeSubs = subs.filter((s) => !s.expired && s.status === "active");
+  const mainSub =
+    [...activeSubs].sort((a, b) => (daysUntil(b.expires_at) ?? 99999) - (daysUntil(a.expires_at) ?? 99999))[0] ?? null;
+  const mainLeft = mainSub ? daysUntil(mainSub.expires_at) : null;
+
   const visibleOrders = orders.filter(
     (o) =>
       o.status === "pending" ||
@@ -209,6 +223,34 @@ export default async function ProfilPage({
                   <span className={`badge ${cls}`}>{text}</span>
                 </div>
 
+                {/* Jauge de temps restant + actions rapides */}
+                {(() => {
+                  const start = new Date(sub.created_at).getTime();
+                  const end = sub.expires_at ? new Date(sub.expires_at).getTime() : null;
+                  const pct = end && end > start ? Math.min(100, Math.max(0, ((end - Date.now()) / (end - start)) * 100)) : null;
+                  const canBouquets =
+                    !isTrialSub(sub) && sub.provider === "goldenott" && sub.provider_ref && sub.package_id && kind !== "code";
+                  return (
+                    <>
+                      {pct != null && !sub.expired && (
+                        <div className={`sub-meter${soon ? " is-soon" : ""}`} title={`${left} jour(s) restant(s)`}>
+                          <i style={{ width: `${pct}%` }} />
+                        </div>
+                      )}
+                      <div className="sub-actions">
+                        <Link href={`/tuto?appareil=${kind === "mag" ? "mag" : "firetv"}`} className="btn btn-ghost btn-sm">📲 Installer</Link>
+                        {canBouquets && (
+                          <Link href={`/profil/bouquets/${sub.id}`} className="btn btn-ghost btn-sm">🎛 Mes bouquets</Link>
+                        )}
+                        {sub.provider === "goldenott" && sub.provider_ref && !isTrialSub(sub) && (
+                          <a href={`#renew-${sub.id}`} className="btn btn-ghost btn-sm">🔄 Prolonger</a>
+                        )}
+                        <Link href="/?chat=1" className="btn btn-ghost btn-sm">💬 Aide</Link>
+                      </div>
+                    </>
+                  );
+                })()}
+
                 <div className="cred-list">
                   {sub.server_url && (
                     <div className="cred-row">
@@ -237,10 +279,22 @@ export default async function ProfilPage({
                       );
                       return (
                         m3u && (
-                          <div className="cred-row">
-                            <span className="k">Lien M3U</span>
-                            <SecretValue value={m3u} />
-                          </div>
+                          <>
+                            <div className="cred-row">
+                              <span className="k">Lien M3U</span>
+                              <SecretValue value={m3u} />
+                            </div>
+                            {qrSvgs.get(sub.id) && (
+                              <details className="sub-qr">
+                                <summary>📷 QR code du lien M3U (à scanner avec votre appli)</summary>
+                                <div
+                                  className="sub-qr-img"
+                                  dangerouslySetInnerHTML={{ __html: qrSvgs.get(sub.id)! }}
+                                />
+                                <small className="muted">Ne le partagez pas : il contient vos identifiants.</small>
+                              </details>
+                            )}
+                          </>
                         )
                       );
                     })()}
@@ -280,6 +334,9 @@ export default async function ProfilPage({
                     </Link>
                     .
                   </p>
+                )}
+                {sub.provider === "goldenott" && sub.provider_ref && !isTrialSub(sub) && (
+                  <span id={`renew-${sub.id}`} className="sub-anchor" />
                 )}
                 {sub.provider === "goldenott" && sub.provider_ref && !isTrialSub(sub) && (
                   <RenewForm
@@ -560,54 +617,78 @@ export default async function ProfilPage({
           </div>
         )}
 
-        <div className="community-cta reveal">
-          <p>
-            Rejoins notre communauté pour obtenir de l&apos;aide et suivre les
-            dernières infos NexoraTV.
-          </p>
-          <div className="community-cta-btns">
-            <a
-              href={DISCORD_INVITE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-discord"
-            >
-              Rejoindre le Discord
-            </a>
-            <a
-              href={TELEGRAM_INVITE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-telegram"
-            >
-              Rejoindre le Telegram
-            </a>
+        {/* ---------- Tableau de bord ---------- */}
+        <div className="dash reveal">
+          <div className="dash-hello">
+            <div className="profile-avatar">{initials(user.name)}</div>
+            <div>
+              <h1>Bonjour {user.name.split(" ")[0]} 👋</h1>
+              <div className="meta">
+                {user.email} · membre depuis {formatDate(user.created_at)}
+                {user.role === "admin" && <span className="badge badge-admin" style={{ marginLeft: 8 }}>Admin</span>}
+              </div>
+            </div>
+            <div className="dash-hello-cta">
+              {user.role === "admin" && (
+                <Link href="/admin" className="btn btn-ghost btn-sm">Espace admin</Link>
+              )}
+              <Link href="/commander" className="btn btn-primary btn-sm">Commander</Link>
+            </div>
           </div>
-        </div>
 
-        <div className="profile-head reveal">
-          <div className="profile-avatar">{initials(user.name)}</div>
-          <div style={{ flex: 1, minWidth: 200 }}>
-            <h1>{user.name}</h1>
-            <div className="meta">
-              {user.email} · membre depuis {formatDate(user.created_at)}
+          <div className="dash-tiles">
+            <div className={`dash-tile is-main${mainLeft != null && mainLeft <= 7 ? " is-soon" : ""}`}>
+              {mainSub ? (
+                <>
+                  <span className="dash-k">Mon abonnement · {mainSub.label}</span>
+                  <strong className="dash-v">
+                    {mainLeft == null ? "Illimité" : mainLeft <= 0 ? "Expire aujourd'hui" : `${mainLeft} jour${mainLeft > 1 ? "s" : ""}`}
+                  </strong>
+                  <span className="dash-s">
+                    {mainSub.expires_at ? `restant${mainLeft != null && mainLeft > 1 ? "s" : ""} · jusqu'au ${formatDate(mainSub.expires_at)}` : "sans date d'expiration"}
+                  </span>
+                  {!isTrialSub(mainSub) && mainSub.provider === "goldenott" && mainSub.provider_ref && (
+                    <a href={`#renew-${mainSub.id}`} className="dash-link">Prolonger →</a>
+                  )}
+                </>
+              ) : (
+                <>
+                  <span className="dash-k">Mon abonnement</span>
+                  <strong className="dash-v">Aucun actif</strong>
+                  <span className="dash-s">Essai gratuit 24 h ou formule complète</span>
+                  <Link href="/commander" className="dash-link">Voir les offres →</Link>
+                </>
+              )}
             </div>
-            <div style={{ marginTop: 8 }}>
-              <span className={`badge ${user.role === "admin" ? "badge-admin" : ""}`}>
-                {user.role === "admin" ? "Administrateur" : "Client"}
-              </span>
+            <div className="dash-tile">
+              <span className="dash-k">Abonnements actifs</span>
+              <strong className="dash-v">{activeSubs.length}</strong>
+              <span className="dash-s">{subs.length - activeSubs.length > 0 ? `${subs.length - activeSubs.length} expiré(s)` : "tout est à jour"}</span>
+            </div>
+            <div className="dash-tile">
+              <span className="dash-k">Crédit parrainage</span>
+              <strong className="dash-v">{formatPrice(referral?.balance_cents ?? 0)}</strong>
+              <span className="dash-s">déduit de votre prochaine commande</span>
+            </div>
+            <div className="dash-tile">
+              <span className="dash-k">Bons cadeaux</span>
+              <strong className="dash-v">{usableVouchers.length}</strong>
+              <span className="dash-s">{usableVouchers.length ? "utilisables à la commande" : "aucun pour le moment"}</span>
             </div>
           </div>
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {user.role === "admin" && (
-              <Link href="/admin" className="btn btn-ghost">
-                Espace admin
-              </Link>
+
+          <div className="dash-quick">
+            <Link href="/tuto">📲 Installer sur un appareil</Link>
+            {mainSub && !isTrialSub(mainSub) && mainSub.provider === "goldenott" && mainSub.provider_ref && mainSub.package_id && (mainSub.provider_kind ?? "line") !== "code" && (
+              <Link href={`/profil/bouquets/${mainSub.id}`}>🎛 Modifier mes bouquets</Link>
             )}
-            <Link href="/commander" className="btn btn-primary">
-              Commander
-            </Link>
+            <Link href="/profil?onglet=parrainage">🤝 Parrainer un ami</Link>
+            <Link href="/?chat=1">💬 Contacter le support</Link>
+            <a href={TELEGRAM_INVITE_URL} target="_blank" rel="noopener noreferrer">✈️ Telegram</a>
+            <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer">🎮 Discord</a>
           </div>
+
+          {!newsletterOptIn && <NewsletterInvite />}
         </div>
 
         <ProfilTabs

@@ -1348,3 +1348,65 @@
   .sp-back { display: inline-block; margin-top: 4px; }
   .sp-current-head { flex-direction: column; gap: 4px; }
 }
+
+/* ==========================================================================
+   Espace client — tableau de bord (app/profil/page.tsx)
+   ========================================================================== */
+.dash {
+  margin-bottom: 28px; padding: 24px; border-radius: 22px;
+  border: 1.5px solid transparent;
+  background: linear-gradient(180deg, rgba(24, 22, 58, 0.92), rgba(8, 10, 24, 0.92)) padding-box, var(--accent-grad) border-box;
+  box-shadow: 0 0 44px -16px rgba(139, 92, 246, 0.8);
+}
+.dash-hello { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.dash-hello h1 { font-size: clamp(1.5rem, 3vw, 2rem); text-transform: none; }
+.dash-hello .meta { color: var(--text-muted); font-size: 0.86rem; }
+.dash-hello > div:nth-child(2) { flex: 1; min-width: 200px; }
+.dash-hello-cta { display: flex; gap: 8px; flex-wrap: wrap; }
+.neo .profile-avatar { background: var(--accent-grad); color: #fff; box-shadow: 0 0 20px -4px rgba(139, 92, 246, 0.9); }
+.dash-tiles { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+.dash-tile {
+  display: grid; align-content: start; gap: 2px; padding: 16px 18px; border-radius: 16px;
+  border: 1px solid var(--border); background: rgba(8, 10, 24, 0.6);
+}
+.dash-tile.is-main { border-color: rgba(34, 211, 238, 0.5); background: rgba(34, 211, 238, 0.06); }
+.dash-tile.is-soon { border-color: rgba(251, 146, 60, 0.65); background: rgba(251, 146, 60, 0.08); }
+.dash-k { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); }
+.dash-v { font-family: var(--font-neo); font-size: 1.7rem; line-height: 1.15; }
+.dash-tile.is-main .dash-v { background: var(--accent-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.dash-tile.is-soon .dash-v { background: none; color: #fdba74; }
+.dash-s { font-size: 0.8rem; color: var(--text-muted); }
+.dash-link { margin-top: 6px; font-size: 0.85rem; font-weight: 700; color: var(--cyan); }
+.dash-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.dash-quick a {
+  font-size: 0.85rem; font-weight: 600; padding: 9px 14px; border-radius: 12px;
+  border: 1px solid var(--border-strong); background: rgba(20, 24, 52, 0.6); transition: all 0.2s;
+}
+.dash-quick a:hover { border-color: rgba(34, 211, 238, 0.6); box-shadow: 0 0 16px -6px rgba(34, 211, 238, 0.8); }
+.dash-invite {
+  position: relative; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  margin-top: 16px; padding: 14px 44px 14px 16px; border-radius: 14px;
+  border: 1px solid rgba(236, 72, 153, 0.45); background: rgba(236, 72, 153, 0.08);
+}
+.dash-invite > span { font-size: 1.5rem; }
+.dash-invite p { flex: 1; min-width: 220px; margin: 0; font-size: 0.86rem; color: var(--text-muted); }
+.dash-invite strong { display: block; color: var(--text); }
+.dash-invite.is-done { padding-right: 16px; color: #bbf7d0; border-color: rgba(34, 197, 94, 0.5); background: rgba(34, 197, 94, 0.08); }
+.dash-invite-x { position: absolute; top: 8px; right: 10px; border: 0; background: none; color: var(--text-muted); font-size: 1.3rem; cursor: pointer; }
+
+/* Cartes d'abonnement */
+.neo .sub-card { border-radius: 18px; background: linear-gradient(180deg, rgba(24, 28, 58, 0.85), rgba(10, 12, 28, 0.85)); border: 1px solid var(--border); }
+.sub-meter { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin: 14px 0 4px; }
+.sub-meter i { display: block; height: 100%; background: var(--accent-grad); box-shadow: 0 0 12px rgba(139, 92, 246, 0.8); }
+.sub-meter.is-soon i { background: linear-gradient(90deg, #f97316, #ef4444); }
+.sub-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.sub-qr { margin: 10px 0 4px; }
+.sub-qr summary { cursor: pointer; font-size: 0.86rem; color: var(--cyan); }
+.sub-qr-img { width: 200px; margin: 10px 0 6px; padding: 8px; border-radius: 12px; background: #fff; }
+.sub-qr-img svg { display: block; width: 100%; height: auto; }
+.sub-anchor { display: block; position: relative; top: -90px; }
+
+@media (max-width: 860px) {
+  .dash-tiles { grid-template-columns: 1fr 1fr; }
+  .dash-tile.is-main { grid-column: 1 / -1; }
+}

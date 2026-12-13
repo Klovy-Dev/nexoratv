@@ -437,6 +437,65 @@ export async function getPackageBouquets(packageId: number): Promise<PackageBouq
   return { live: mapGroups(b.live), vod: mapGroups(b.vod), series: mapGroups(b.series) };
 }
 
+/**
+ * Remplace les bouquets d'une ligne / d'un boîtier existant (PUT …/bouquets),
+ * dans l'ordre donné. Concurrence optimiste : on lit d'abord la version
+ * (en-tête ETag ou champ bouquets_version) puis on l'envoie en If-Match ;
+ * sur 412 (version périmée) on relit et on réessaie une fois.
+ * Site de dev : simulé (la base de dev contient de vraies lignes clients).
+ */
+export async function updateSubscriptionBouquets(
+  kind: GoldenottKind,
+  remoteId: number | string,
+  bouquetIds: number[],
+): Promise<void> {
+  if (IS_DEV_SITE) return;
+  const apiKey = process.env.GOLDENOTT_API_KEY;
+  if (!apiKey) throw new GoldenottError("GOLDENOTT_API_KEY absente.");
+  const url = `${baseUrl()}/v1/${KIND_PATH[kind]}/${remoteId}/bouquets`;
+  const headers = { "X-API-Key": apiKey, Accept: "application/json" };
+
+  const readVersion = async (): Promise<string | null> => {
+    try {
+      const res = await fetch(url, { headers, cache: "no-store", signal: AbortSignal.timeout(15_000) });
+      if (!res.ok) return null;
+      const etag = res.headers.get("etag");
+      const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      const d = (body.data ?? body) as Record<string, unknown>;
+      const v = d.bouquets_version ?? (d.subscription as Record<string, unknown> | undefined)?.bouquets_version;
+      return v != null ? String(v) : etag ? etag.replace(/^W\//, "").replace(/"/g, "") : null;
+    } catch {
+      return null;
+    }
+  };
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const version = await readVersion();
+    const res = await fetch(url, {
+      method: "PUT",
+      headers: {
+        ...headers,
+        "Content-Type": "application/json",
+        ...(version ? { "If-Match": `"${version}"` } : {}),
+      },
+      body: JSON.stringify({ bouquet_ids: bouquetIds }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (res.status === 412 && attempt === 0) continue;
+    const body = (await res.json().catch(() => ({}))) as ApiEnvelope;
+    if (!res.ok || body.success === false) {
+      throw new GoldenottError(
+        body.message || `Mise à jour des bouquets refusée (HTTP ${res.status}).`,
+        res.status,
+        body.errors ?? {},
+      );
+    }
+    return;
+  }
+  throw new GoldenottError("Bouquets modifiés entre-temps sur le panel, réessayez.", 412);
+}
+
 export interface CreateInput {
   packageId: number;
   templateId?: number | null;

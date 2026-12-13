@@ -23,6 +23,7 @@ const COOKIES: [string, string, string, string][] = [
 const STORAGE: [string, string][] = [
   ["nx_did", "Copie de l'identifiant d'appareil ci-dessus (même finalité)."],
   ["nx_admin_nav_closed", "Préférence d'affichage du menu de l'espace d'administration (administrateurs uniquement)."],
+  ["nx_nl_invite_hidden", "Mémorise que vous avez masqué l'invitation à la newsletter dans votre espace client."],
 ];
 
 export default function CookiesPage() {

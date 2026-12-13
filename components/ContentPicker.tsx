@@ -17,7 +17,14 @@ type Order = Record<BouquetKind, number[]>; // sous-bouquets cochés, dans l'ord
  * les range un par un dans l'ordre souhaité.
  * Envoie content_bouquets = JSON des ID de bouquets, dans l'ordre.
  */
-export default function ContentPicker({ catalog }: { catalog: PackageBouquets }) {
+export default function ContentPicker({
+  catalog,
+  initialIds,
+}: {
+  catalog: PackageBouquets;
+  /** sélection de départ, dans l'ordre (modification d'un abonnement existant) */
+  initialIds?: number[] | null;
+}) {
   const kinds = KINDS.filter((k) => catalog[k.id].length > 0);
   const [tab, setTab] = useState<BouquetKind>(kinds[0]?.id ?? "live");
   const [query, setQuery] = useState("");
@@ -28,11 +35,17 @@ export default function ContentPicker({ catalog }: { catalog: PackageBouquets })
     catalog[kind].flatMap((g) => g.childs.filter((c) => !c.adult && !g.adult).map((c) => c.id));
 
   // Par défaut : tout coché sauf les bouquets adultes, dans l'ordre du forfait.
-  const [order, setOrder] = useState<Order>(() => ({
-    live: nonAdult("live"),
-    vod: nonAdult("vod"),
-    series: nonAdult("series"),
-  }));
+  // Avec une sélection existante : celle-ci, dans son ordre.
+  const [order, setOrder] = useState<Order>(() => {
+    if (initialIds && initialIds.length > 0) {
+      const pick = (kind: BouquetKind) => {
+        const inKind = new Set(all(kind));
+        return initialIds.filter((id) => inKind.has(id));
+      };
+      return { live: pick("live"), vod: pick("vod"), series: pick("series") };
+    }
+    return { live: nonAdult("live"), vod: nonAdult("vod"), series: nonAdult("series") };
+  });
 
   // Nom et groupe de chaque bouquet (pour la colonne « Ordre »).
   const info = useMemo(() => {

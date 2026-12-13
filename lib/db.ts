@@ -66,7 +66,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 32;
+const SCHEMA_VERSION = 33;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -678,6 +678,16 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
   await raw`CREATE UNIQUE INDEX IF NOT EXISTS idx_users_telegram_chat ON users (telegram_chat_id) WHERE telegram_chat_id IS NOT NULL`;
   // Conversation de support ouverte depuis Telegram : réponses renvoyées au bot.
   await raw`ALTER TABLE support_threads ADD COLUMN IF NOT EXISTS telegram_chat_id TEXT`;
+
+  /* ---------- v33 : bouquets actuels d'un abonnement (modifiables par le client) ---------- */
+  // Même format que iptv_orders.content_prefs : { bouquets: number[], groups: string[] }.
+  await raw`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS bouquet_prefs JSONB`;
+  // Reprise : bouquets choisis à la commande qui a créé l'abonnement.
+  await raw`
+    UPDATE subscriptions s SET bouquet_prefs = o.content_prefs
+    FROM iptv_orders o
+    WHERE o.subscription_id = s.id AND o.content_prefs IS NOT NULL AND s.bouquet_prefs IS NULL
+  `;
 
   await raw`
     INSERT INTO app_meta (key, value)

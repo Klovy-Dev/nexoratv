@@ -291,6 +291,13 @@ async function fulfillNewOrder(order: OrderView): Promise<void> {
     return;
   }
 
+  // Bouquets choisis gardés sur l'abonnement (modifiables ensuite depuis le profil).
+  if (prefs) {
+    await sql`
+      UPDATE subscriptions SET bouquet_prefs = ${JSON.stringify(prefs)}::text::jsonb WHERE id = ${subscriptionId}
+    `;
+  }
+
   // Bon cadeau : marqué utilisé, mois offerts ajoutés à la suite.
   await applyVoucherAfterFulfillment(order.id, subscriptionId, catalog, "stripe");
 
