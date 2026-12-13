@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sendDueExpiryReminders } from "@/lib/expiry-mail";
 import { sendDailySummary } from "@/lib/telegram-bot";
 import { purgeExpiredPersonalData } from "@/lib/retention";
+import { refreshCatalog } from "@/lib/catalog";
 
 /**
  * Rappels d'échéance par e-mail (J-5 puis J-1), une fois par jour.
@@ -31,5 +32,10 @@ export async function GET(req: Request): Promise<Response> {
     console.error("[cron] purge RGPD :", err);
     return null;
   });
-  return NextResponse.json({ ok: true, ...report, purged, at: new Date().toISOString() });
+  // Copie du catalogue (chaînes / films / séries) pour la page /catalogue.
+  const catalog = await refreshCatalog().catch((err) => {
+    console.error("[cron] catalogue :", err);
+    return null;
+  });
+  return NextResponse.json({ ok: true, ...report, purged, catalog, at: new Date().toISOString() });
 }

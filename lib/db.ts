@@ -66,7 +66,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 33;
+const SCHEMA_VERSION = 34;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -688,6 +688,22 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
     FROM iptv_orders o
     WHERE o.subscription_id = s.id AND o.content_prefs IS NOT NULL AND s.bouquet_prefs IS NULL
   `;
+
+  /* ---------- v34 : aperçu public du catalogue (lib/catalog.ts) ---------- */
+  // Copie quotidienne (cron 3 h) des chaînes / films / séries d'une ligne de
+  // référence (CATALOG_SERVER / CATALOG_USER / CATALOG_PASS) : la page
+  // /catalogue lit cette table, sans appeler le serveur IPTV.
+  await raw`
+    CREATE TABLE IF NOT EXISTS catalog_items (
+      id        SERIAL PRIMARY KEY,
+      kind      TEXT NOT NULL CHECK (kind IN ('live', 'movie', 'series')),
+      name      TEXT NOT NULL,
+      category  TEXT NOT NULL DEFAULT '',
+      added_at  TIMESTAMPTZ,
+      rating    TEXT NOT NULL DEFAULT ''
+    )
+  `;
+  await raw`CREATE INDEX IF NOT EXISTS idx_catalog_items_kind ON catalog_items (kind, added_at DESC)`;
 
   await raw`
     INSERT INTO app_meta (key, value)

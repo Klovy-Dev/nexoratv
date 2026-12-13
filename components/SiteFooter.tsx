@@ -30,6 +30,7 @@ export default function SiteFooter() {
           <div className="neo-footer-col">
             <h5>NexoraTV</h5>
             <Link href="/commander">Offres</Link>
+            <Link href="/catalogue">Catalogue</Link>
             <Link href="/tuto">Installer</Link>
             <Link href="/telecharger">Télécharger l&apos;app</Link>
             <Link href="/avis">Avis clients</Link>

@@ -11,6 +11,7 @@ import { DISCORD_INVITE_URL, TELEGRAM_INVITE_URL } from "@/lib/community-links";
 const LINKS = [
   { href: "/", label: "Accueil" },
   { href: "/commander", label: "Offres" },
+  { href: "/catalogue", label: "Catalogue" },
   { href: "/tuto", label: "Installer" },
   { href: "/avis", label: "Avis" },
   { href: "/aide", label: "Aide" },
