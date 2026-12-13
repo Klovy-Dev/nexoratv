@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sendDueExpiryReminders } from "@/lib/expiry-mail";
 import { sendDailySummary } from "@/lib/telegram-bot";
+import { purgeExpiredPersonalData } from "@/lib/retention";
 
 /**
  * Rappels d'échéance par e-mail (J-5 puis J-1), une fois par jour.
@@ -25,5 +26,10 @@ export async function GET(req: Request): Promise<Response> {
   const report = await sendDueExpiryReminders();
   // Même cron quotidien (8 h UTC) : résumé de la journée envoyé à l'admin sur Telegram.
   await sendDailySummary().catch((err) => console.error("[cron] résumé Telegram :", err));
-  return NextResponse.json({ ok: true, ...report, at: new Date().toISOString() });
+  // Durées de conservation de la politique de confidentialité.
+  const purged = await purgeExpiredPersonalData().catch((err) => {
+    console.error("[cron] purge RGPD :", err);
+    return null;
+  });
+  return NextResponse.json({ ok: true, ...report, purged, at: new Date().toISOString() });
 }
