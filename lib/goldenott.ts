@@ -386,9 +386,62 @@ export async function listPackages(): Promise<GoldenottPackage[]> {
 /*  Création d'un abonnement                                           */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/*  Bouquets d'un forfait                                              */
+/* ------------------------------------------------------------------ */
+
+export interface BouquetChild {
+  id: number;
+  name: string;
+  adult: boolean;
+}
+
+export interface BouquetGroup {
+  id: number;
+  name: string;
+  adult: boolean;
+  childs: BouquetChild[];
+}
+
+export type BouquetKind = "live" | "vod" | "series";
+
+export type PackageBouquets = Record<BouquetKind, BouquetGroup[]>;
+
+function mapGroups(list: unknown): BouquetGroup[] {
+  if (!Array.isArray(list)) return [];
+  return list.map((g: Record<string, unknown>) => ({
+    id: Number(g.id),
+    name: String(g.bouquet_name ?? ""),
+    adult: bool(g.adult),
+    childs: (Array.isArray(g.childs) ? g.childs : []).map((c: Record<string, unknown>) => ({
+      id: Number(c.id),
+      name: String(c.bouquet_name ?? ""),
+      adult: bool(c.adult),
+    })),
+  }));
+}
+
+/**
+ * Bouquets qu'un abonnement de ce forfait peut recevoir (adultes compris),
+ * en groupes { id, name, childs[] } pour les chaînes (live), films (vod) et
+ * séries. Les lignes stockent les ID des enfants (childs[].id).
+ * Mis en cache 1 h : l'API limite cet appel à 10 / min.
+ */
+export async function getPackageBouquets(packageId: number): Promise<PackageBouquets> {
+  const r = await call<{ data?: { bouquets?: Record<string, unknown> } }>(
+    `/v1/packages/${packageId}/bouquets?is_adult=true`,
+    { method: "GET" },
+    3600,
+  );
+  const b = r.data?.bouquets ?? {};
+  return { live: mapGroups(b.live), vod: mapGroups(b.vod), series: mapGroups(b.series) };
+}
+
 export interface CreateInput {
   packageId: number;
   templateId?: number | null;
+  /** bouquets précis (ID enfants) ; prioritaire sur templateId quand fourni */
+  bouquetIds?: number[] | null;
   /** domaine DNS à assigner (lignes M3U et boîtiers MAG uniquement) */
   dnsDomainId?: number | null;
   isAdult?: boolean;
@@ -466,7 +519,11 @@ export async function createSubscription(
   }
 
   const body: Record<string, unknown> = { package_id: input.packageId };
-  if (input.templateId) body.template_id = input.templateId;
+  if (input.bouquetIds && input.bouquetIds.length > 0 && kind !== "code") {
+    body.bouquet_ids = input.bouquetIds;
+  } else if (input.templateId) {
+    body.template_id = input.templateId;
+  }
   if (input.isAdult) body.is_adult = true;
   if (input.notes) body.notes = input.notes.slice(0, 1000);
 

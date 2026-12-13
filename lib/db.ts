@@ -66,7 +66,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 28;
+const SCHEMA_VERSION = 29;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -585,6 +585,22 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
 
   // { live: ["fr","en"], movies: [], series: ["fr"] } — liste vide = tout.
   await raw`ALTER TABLE iptv_orders ADD COLUMN IF NOT EXISTS content_prefs JSONB`;
+
+  /* ---------- v29 : langue de chaque groupe de bouquets GoldenOTT ---------- */
+
+  // Réglé dans /admin/bouquets. kind = live | vod | series ; lang = un id de
+  // lib/content-prefs.ts, ou 'always' (toujours inclus quel que soit le
+  // choix). Groupe absent = inclus seulement avec « Tout le catalogue ».
+  await raw`
+    CREATE TABLE IF NOT EXISTS bouquet_langs (
+      kind       TEXT NOT NULL,
+      group_id   INTEGER NOT NULL,
+      group_name TEXT NOT NULL DEFAULT '',
+      lang       TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      PRIMARY KEY (kind, group_id)
+    )
+  `;
 
   await raw`
     INSERT INTO app_meta (key, value)

@@ -96,9 +96,9 @@ export default function ContentPicker() {
       })}
 
       <p className="cp-note">
-        « Français » seul est appliqué dès l&apos;activation. Les autres choix
-        sont transmis à notre équipe, qui les applique à votre ligne. Vous
-        pourrez les faire modifier à tout moment via le support.
+        Votre choix est appliqué automatiquement à votre ligne lors de
+        l&apos;activation. Vous pourrez le faire modifier à tout moment via le
+        support.
       </p>
     </div>
   );

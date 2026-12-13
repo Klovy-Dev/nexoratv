@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/admin", label: "Clients", icon: UsersIcon },
   { href: "/admin/commandes", label: "Commandes", icon: ReceiptIcon },
   { href: "/admin/offres", label: "Offres", icon: TagIcon },
+  { href: "/admin/bouquets", label: "Langues des bouquets", icon: TvIcon },
   { href: "/admin/concours", label: "Concours", icon: CheckIcon },
   { href: "/admin/avent", label: "Calendrier de l'avent", icon: GiftIcon },
   { href: "/admin/comptabilite", label: "Comptabilité", icon: ChartIcon },

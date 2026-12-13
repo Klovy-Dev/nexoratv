@@ -15,7 +15,8 @@ import { notifyOrderWebhook } from "@/lib/discord-webhook";
 import { formatPrice } from "@/lib/validation";
 import type { OrderView } from "@/lib/types";
 import { applyVoucherAfterFulfillment } from "@/lib/vouchers";
-import { isEverything, prefsFromDb, prefsSummary } from "@/lib/content-prefs";
+import { isEverything, isFrenchOnly, prefsFromDb, prefsSummary } from "@/lib/content-prefs";
+import { bouquetIdsForOrder } from "@/lib/bouquet-select";
 
 /**
  * Provisioning automatique déclenché par le webhook Stripe une fois le
@@ -141,10 +142,17 @@ async function fulfillRenewal(order: OrderView): Promise<void> {
  * Note de la ligne sur le panel GoldenOTT : langues choisies à la commande
  * (à appliquer sur les bouquets) + message du client.
  */
-function provisioningNote(order: OrderView): string {
+function provisioningNote(order: OrderView, bouquetIds: number[] | null = null): string {
   const prefs = prefsFromDb(order.content_prefs);
   const parts: string[] = [];
-  if (prefs && !isEverything(prefs)) parts.push(`Langues — ${prefsSummary(prefs)}`);
+  if (prefs && !isEverything(prefs)) {
+    const how = bouquetIds
+      ? ` (${bouquetIds.length} bouquets appliqués)`
+      : isFrenchOnly(prefs)
+        ? " (template French)"
+        : " (à appliquer à la main)";
+    parts.push(`Langues — ${prefsSummary(prefs)}${how}`);
+  }
   if (order.customer_note) parts.push(order.customer_note);
   return parts.join("\n");
 }
@@ -157,26 +165,53 @@ async function fulfillNewOrder(order: OrderView): Promise<void> {
   const creds = order.kind === "line" ? prepareLineCredentials("", "") : undefined;
   const { isAdult, templateId } = resolveProvisioningOptions(order, catalog);
 
-  let subscriptionId: number;
-  try {
-    ({ subscriptionId } = await provisionSubscription({
+  // Langues choisies → bouquets précis (sauf « français » seul : template French).
+  const prefs = prefsFromDb(order.content_prefs);
+  let bouquetIds: number[] | null = null;
+  if (prefs && !isFrenchOnly(prefs) && order.kind !== "code") {
+    try {
+      bouquetIds = await bouquetIdsForOrder(order.package_id, prefs, isAdult);
+    } catch (err) {
+      console.error(`[fulfill] bouquets du forfait ${order.package_id} illisibles :`, err);
+    }
+  }
+
+  const provision = (ids: number[] | null) =>
+    provisionSubscription({
       userId: order.user_id,
       kind: order.kind,
       packageId: order.package_id,
       packageLabel: order.title,
       templateId,
+      bouquetIds: ids,
       dnsDomainId: order.dns_domain_id,
       isAdult,
       isTrial,
       label: order.title,
-      note: provisioningNote(order),
+      note: provisioningNote(order, ids),
       actor: "stripe",
       username: creds?.username,
       password: creds?.password,
       maxConnections: order.max_connections,
       mac: order.kind === "mag" ? order.mac ?? undefined : undefined,
       orderId: order.id,
-    }));
+    });
+
+  let subscriptionId: number;
+  try {
+    try {
+      ({ subscriptionId } = await provision(bouquetIds));
+    } catch (err) {
+      // Bouquets refusés par GoldenOTT (422 sur bouquet_ids) : on active
+      // quand même la ligne avec tout le catalogue, la note garde les langues.
+      const bouquetError =
+        bouquetIds &&
+        err instanceof GoldenottError &&
+        Object.keys(err.fields).some((k) => k.startsWith("bouquet_ids"));
+      if (!bouquetError) throw err;
+      console.error(`[fulfill] bouquets refusés pour la commande #${order.id} :`, err.allMessages);
+      ({ subscriptionId } = await provision(null));
+    }
   } catch (err) {
     await markProvisioningFailed(
       order,

@@ -164,6 +164,8 @@ export interface ProvisionOptions {
   packageId: number;
   packageLabel?: string | null;
   templateId?: number | null;
+  /** bouquets choisis (langues du client) ; prioritaires sur templateId */
+  bouquetIds?: number[] | null;
   dnsDomainId?: number | null;
   dnsDomainLabel?: string | null;
   isAdult?: boolean;
@@ -195,6 +197,7 @@ export async function provisionSubscription(
     created = await createSubscription(opts.kind, {
       packageId: opts.packageId,
       templateId: opts.templateId ?? null,
+      bouquetIds: opts.bouquetIds ?? null,
       dnsDomainId: opts.dnsDomainId ?? null,
       isAdult: opts.isAdult,
       notes: opts.note || `NexoraTV — client #${opts.userId}`,
@@ -211,6 +214,7 @@ export async function provisionSubscription(
     const ctx =
       `[pkg ${opts.packageId}` +
       (opts.templateId ? ` · tpl ${opts.templateId}` : "") +
+      (opts.bouquetIds?.length ? ` · ${opts.bouquetIds.length} bouquets` : "") +
       (opts.dnsDomainId ? ` · dom ${opts.dnsDomainId}` : "") +
       `]`;
     const rawMessage = err instanceof Error ? err.message : "échec de création";
