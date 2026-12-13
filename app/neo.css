@@ -1543,3 +1543,38 @@
 .contact-card p { color: var(--text-muted); font-size: 0.92rem; flex: 1; }
 @media (max-width: 900px) { .contact-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 600px) { .contact-grid { grid-template-columns: 1fr; } }
+
+/* ==========================================================================
+   Télécharger (/telecharger)
+   ========================================================================== */
+.dl-hero {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 28px; align-items: center;
+  padding: 30px; border-radius: 24px; border: 1.5px solid transparent;
+  background: linear-gradient(180deg, rgba(26, 24, 64, 0.95), rgba(8, 10, 24, 0.95)) padding-box, var(--accent-grad) border-box;
+  box-shadow: 0 0 50px -16px rgba(139, 92, 246, 0.85);
+}
+.dl-hero-icon { width: 96px; height: 96px; border-radius: 24px; display: grid; place-items: center; background: #fff; box-shadow: 0 0 30px -6px rgba(59, 130, 246, 0.9); }
+.dl-hero-body h2 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); margin: 4px 0 8px; }
+.dl-hero-body p { color: var(--text-muted); }
+.dl-specs { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dl-specs li { font-size: 0.78rem; font-weight: 600; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: rgba(8, 10, 24, 0.6); }
+.dl-hero-cta { display: grid; justify-items: center; gap: 8px; text-align: center; }
+.dl-hero-cta small { color: var(--text-muted); font-size: 0.78rem; max-width: 220px; }
+.dl-soon { font-family: var(--font-neo); text-transform: uppercase; letter-spacing: 0.1em; padding: 12px 20px; border-radius: 12px; border: 1px dashed rgba(34, 211, 238, 0.6); color: var(--cyan); }
+.dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.dl-card {
+  display: grid; gap: 4px; padding: 20px; border-radius: 18px; border: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(22, 26, 56, 0.82), rgba(10, 12, 28, 0.82)); transition: all 0.25s var(--ease);
+}
+.dl-card:hover { transform: translateY(-4px); border-color: rgba(34, 211, 238, 0.55); box-shadow: 0 0 26px -10px rgba(34, 211, 238, 0.9); }
+.dl-card-icon { font-size: 1.8rem; margin-bottom: 6px; }
+.dl-app { font-family: var(--font-neo); color: var(--cyan); font-size: 0.92rem; }
+.dl-card small { color: var(--text-muted); font-size: 0.82rem; }
+.dl-card em { font-style: normal; font-size: 0.82rem; color: #c4b5fd; margin-top: 6px; }
+.dl-logos { display: none; }
+@media (max-width: 900px) {
+  .dl-hero { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .dl-specs { justify-content: center; }
+  .dl-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) { .dl-grid { grid-template-columns: 1fr; } }
