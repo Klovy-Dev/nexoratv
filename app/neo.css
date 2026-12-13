@@ -1116,3 +1116,13 @@
 .bp-sec-toggle:hover span { color: #fff; }
 .bp-sec.is-open .bp-sec-head { border-color: rgba(34, 211, 238, 0.55); }
 .bp-sec-head em { margin-left: 0; }
+
+/* Message d'info (remplace les cases « chaînes adultes ») */
+.order-info {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 14px 16px; border-radius: 14px;
+  border: 1px solid rgba(34, 211, 238, 0.35); background: rgba(34, 211, 238, 0.07);
+}
+.order-info > span { font-size: 1.2rem; line-height: 1.4; }
+.order-info p { margin: 0; font-size: 0.88rem; color: var(--text-muted); }
+.order-info strong { display: block; color: var(--text); margin-bottom: 2px; }

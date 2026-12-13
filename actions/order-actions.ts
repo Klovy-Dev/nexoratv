@@ -47,7 +47,7 @@ import {
 import type { GoldenottCatalog } from "@/lib/goldenott-catalog";
 import { checkTrialGuard, markTrialUsed, parseDevice } from "@/lib/trial-guard";
 import { bouquetIdsFromForm, type ContentPrefs } from "@/lib/content-prefs";
-import { prefsFromSelection } from "@/lib/bouquet-select";
+import { pickedHasAdult, prefsFromSelection } from "@/lib/bouquet-select";
 
 /**
  * Bon cadeau choisi par le client (champ `voucher_id`, facultatif) : vérifie
@@ -198,7 +198,7 @@ export async function createOrderAction(
 
   const offerId = Number(formData.get("offer_id")) || 0;
   const customerNote = str(formData.get("customer_note")).slice(0, 500);
-  const wantAdult = formData.get("want_adult") === "on";
+  let wantAdult = formData.get("want_adult") === "on";
   const wantFrench = formData.get("want_french") === "on";
   let mac = str(formData.get("mac"));
 
@@ -208,7 +208,7 @@ export async function createOrderAction(
   }
   // Exclusion demandée par le client — n'a de sens que si l'offre inclut
   // déjà les chaînes adultes par défaut.
-  const noAdult = offer.is_adult && formData.get("no_adult") === "on";
+  let noAdult = offer.is_adult && formData.get("no_adult") === "on";
 
   // L'essai n'est autorisé qu'une seule fois par compte.
   const catalog = await loadGoldenottCatalog();
@@ -252,10 +252,13 @@ export async function createOrderAction(
   const pickedIds = isTrial || isFreeTrial ? [] : bouquetIdsFromForm(formData);
   if (pickedIds.length > 0 && offer.kind !== "code") {
     try {
-      contentPrefs = prefsFromSelection(
-        await getPackageBouquets(offer.goldenott_package_id),
-        pickedIds,
-      );
+      const bouquetCatalog = await getPackageBouquets(offer.goldenott_package_id);
+      contentPrefs = prefsFromSelection(bouquetCatalog, pickedIds);
+      // Plus de case « exclure / inclure les adultes » : la ligne est adulte
+      // seulement si le client a coché au moins un bouquet 18+.
+      const adultPicked = pickedHasAdult(bouquetCatalog, pickedIds);
+      wantAdult = adultPicked;
+      noAdult = !adultPicked;
     } catch (err) {
       console.error("[commande] bouquets du forfait illisibles :", err);
     }

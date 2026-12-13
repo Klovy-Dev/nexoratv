@@ -67,6 +67,7 @@ export default function OrderPageForm({
   const isFree = total <= 0;
   // Essai 24 h : pas de menu de langues (seulement « français uniquement »).
   const isTrialOffer = offer.price_cents === 0;
+  const showPicker = !isTrialOffer && Boolean(bouquets);
 
   return (
     <form action={action} className="panel order-form">
@@ -76,7 +77,17 @@ export default function OrderPageForm({
       {isFree && <DeviceFields />}
 
       <div className="order-options">
-        {offer.is_adult ? (
+        {/* Avec le choix des bouquets, l'adulte se coche dans « Vos bouquets ». */}
+        {showPicker ? (
+          <div className="order-info">
+            <span aria-hidden="true">🔞</span>
+            <p>
+              <strong>Chaînes adultes</strong>
+              Les bouquets adultes (18+) sont décochés par défaut. Pour les
+              ajouter, cochez-les dans « Vos bouquets » ci-dessous.
+            </p>
+          </div>
+        ) : offer.is_adult ? (
           <label className="order-option">
             <input type="checkbox" name="no_adult" />
             <span>
@@ -109,7 +120,7 @@ export default function OrderPageForm({
         )}
       </div>
 
-      {!isTrialOffer && bouquets && <ContentPicker catalog={bouquets} />}
+      {showPicker && bouquets && <ContentPicker catalog={bouquets} />}
 
       {showScreens && (
         <div className="form-group">

@@ -36,6 +36,14 @@ export function prefsFromSelection(catalog: PackageBouquets, ids: number[]): Con
   return { bouquets, groups };
 }
 
+/** Le client a-t-il coché au moins un bouquet adulte (18+) du forfait ? */
+export function pickedHasAdult(catalog: PackageBouquets, ids: number[]): boolean {
+  const picked = new Set(ids);
+  return KINDS.some((k) =>
+    catalog[k].some((g) => g.childs.some((c) => picked.has(c.id) && (c.adult || g.adult))),
+  );
+}
+
 /**
  * Bouquets à envoyer à la création de la ligne : ceux du client encore
  * présents dans le forfait, sans les adultes si la ligne n'est pas adulte

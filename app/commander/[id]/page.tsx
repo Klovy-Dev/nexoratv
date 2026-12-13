@@ -251,9 +251,11 @@ export default async function OrderStepPage({
               <div>
                 <dt>Chaîne adulte</dt>
                 <dd>
-                  {offer.is_adult
-                    ? "Incluse (désactivable ci-contre)"
-                    : "Non incluse"}
+                  {packageBouquets
+                    ? "Au choix (dans vos bouquets)"
+                    : offer.is_adult
+                      ? "Incluse (désactivable ci-contre)"
+                      : "Non incluse"}
                 </dd>
               </div>
             </dl>

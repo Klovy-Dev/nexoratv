@@ -24,12 +24,14 @@ export default function ContentPicker({ catalog }: { catalog: PackageBouquets })
   const [open, setOpen] = useState<Set<string>>(new Set());
 
   const all = (kind: BouquetKind) => catalog[kind].flatMap((g) => g.childs.map((c) => c.id));
+  const nonAdult = (kind: BouquetKind) =>
+    catalog[kind].flatMap((g) => g.childs.filter((c) => !c.adult && !g.adult).map((c) => c.id));
 
-  // Par défaut : tout coché, dans l'ordre du forfait.
+  // Par défaut : tout coché sauf les bouquets adultes, dans l'ordre du forfait.
   const [order, setOrder] = useState<Order>(() => ({
-    live: all("live"),
-    vod: all("vod"),
-    series: all("series"),
+    live: nonAdult("live"),
+    vod: nonAdult("vod"),
+    series: nonAdult("series"),
   }));
 
   // Nom et groupe de chaque bouquet (pour la colonne « Ordre »).
@@ -254,8 +256,8 @@ export default function ContentPicker({ catalog }: { catalog: PackageBouquets })
 
       <p className="bp-note">
         Votre sélection et votre ordre sont appliqués automatiquement à votre
-        ligne lors de l&apos;activation. Les bouquets adultes ne sont ajoutés
-        que si votre abonnement inclut les chaînes adultes.
+        ligne lors de l&apos;activation. Les bouquets adultes (18+) ne sont
+        ajoutés que si vous les cochez.
       </p>
     </div>
   );
