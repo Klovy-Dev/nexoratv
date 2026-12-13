@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import PartnerBanner from "@/components/PartnerBanner";
+import ChatWidget from "@/components/ChatWidget";
 
 /**
  * Choisit la mise en page selon la route :
@@ -75,6 +76,7 @@ export default function SiteChrome({
       {header}
       <main>{children}</main>
       {footer}
+      <ChatWidget />
     </div>
   );
 }

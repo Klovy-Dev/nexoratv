@@ -44,6 +44,14 @@ export function notifyReviewWebhook(embed: DiscordEmbed): Promise<void> {
   return postToWebhook(process.env.DISCORD_REVIEW_WEBHOOK_URL, embed);
 }
 
+/** Chat de support : salon dédié si DISCORD_SUPPORT_WEBHOOK_URL, sinon celui des commandes. */
+export function notifySupportWebhook(embed: DiscordEmbed): Promise<void> {
+  return postToWebhook(
+    process.env.DISCORD_SUPPORT_WEBHOOK_URL || process.env.DISCORD_ORDER_WEBHOOK_URL,
+    embed,
+  );
+}
+
 export function notifyFeedbackWebhook(embed: DiscordEmbed): Promise<void> {
   return postToWebhook(process.env.DISCORD_FEEDBACK_WEBHOOK_URL, embed);
 }

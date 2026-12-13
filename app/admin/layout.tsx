@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Viewport } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { pendingOrdersCount } from "@/lib/data";
+import { unreadThreadsCount } from "@/lib/support";
 import AdminSidebar from "./AdminSidebar";
 
 // Panel admin = outil interne (pas du contenu public) : on bloque le
@@ -16,7 +17,7 @@ export const viewport: Viewport = {
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const me = await requireAdmin();
-  const pending = await pendingOrdersCount();
+  const [pending, unreadSupport] = await Promise.all([pendingOrdersCount(), unreadThreadsCount()]);
 
   // Même design néon que le site public (app/neo.css), adapté à l'admin.
   return (
@@ -38,7 +39,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       </header>
 
       <div className="admin-shell-body">
-        <AdminSidebar pendingOrders={pending} />
+        <AdminSidebar pendingOrders={pending} unreadSupport={unreadSupport} />
         <main className="admin-shell-main">{children}</main>
       </div>
     </div>

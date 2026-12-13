@@ -66,7 +66,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 30;
+const SCHEMA_VERSION = 31;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -634,6 +634,40 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
       PRIMARY KEY (campaign_id, user_id)
     )
   `;
+
+  /* ---------- v31 : chat de support (lib/support.ts) ---------- */
+
+  // Une conversation par client connecté (user_id) ou par visiteur (jeton
+  // du cookie nx_chat, nom + e-mail saisis au premier message).
+  await raw`
+    CREATE TABLE IF NOT EXISTS support_threads (
+      id              SERIAL PRIMARY KEY,
+      user_id         INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      visitor_token   TEXT UNIQUE,
+      name            TEXT NOT NULL DEFAULT '',
+      email           TEXT NOT NULL DEFAULT '',
+      status          TEXT NOT NULL DEFAULT 'open',
+      unread_admin    INTEGER NOT NULL DEFAULT 0,
+      unread_client   INTEGER NOT NULL DEFAULT 0,
+      client_seen_at  TIMESTAMPTZ,
+      last_message_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      ip              TEXT NOT NULL DEFAULT '',
+      created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await raw`CREATE INDEX IF NOT EXISTS idx_support_threads_user ON support_threads (user_id)`;
+  await raw`CREATE INDEX IF NOT EXISTS idx_support_threads_last ON support_threads (last_message_at DESC)`;
+  await raw`
+    CREATE TABLE IF NOT EXISTS support_messages (
+      id         SERIAL PRIMARY KEY,
+      thread_id  INTEGER NOT NULL REFERENCES support_threads(id) ON DELETE CASCADE,
+      sender     TEXT NOT NULL CHECK (sender IN ('client', 'admin')),
+      body       TEXT NOT NULL,
+      admin_id   INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )
+  `;
+  await raw`CREATE INDEX IF NOT EXISTS idx_support_messages_thread ON support_messages (thread_id, id)`;
 
   await raw`
     INSERT INTO app_meta (key, value)

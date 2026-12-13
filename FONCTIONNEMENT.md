@@ -278,6 +278,21 @@ Onglets : **Mes abonnements** (identifiants, échéance), **Mes commandes**
   permet de reprendre un envoi interrompu.
 - **Site de dev** : envoi limité aux comptes admin inscrits.
 
+## 11 ter. Chat de support
+
+`lib/support.ts`, bulle `components/ChatWidget.tsx` (pages publiques),
+boîte de réception `/admin/support` (menu Ventes, badge des non-lus).
+- Une conversation par client connecté (`user_id`) ou par visiteur (cookie
+  httpOnly `nx_chat`, nom + e-mail demandés au premier message).
+- Rafraîchissement par interrogation : `/api/support` (client, toutes les
+  4 s chat ouvert / 45 s fermé), `/api/admin/support` (admin, 4 s).
+- Alertes : Discord à chaque nouveau message client (une par rafale de
+  3 min) sur `DISCORD_SUPPORT_WEBHOOK_URL`, sinon le salon des commandes ;
+  e-mail au client quand l'équipe répond et qu'il a quitté le site depuis
+  plus de 2 min (lien `/?chat=1` qui rouvre le chat).
+- Anti-spam : 3 nouvelles conversations / IP / heure, 8 messages / minute,
+  2 000 caractères max, champ piège.
+
 ## 11. E-mails
 
 `lib/mail.ts` (envoi via Resend, `RESEND_API_KEY`) + gabarits dans

@@ -15,6 +15,7 @@ import {
   ChartIcon,
   GiftIcon,
   MailIcon,
+  ChatIcon,
 } from "@/components/icons";
 
 type Icon = typeof BoltIcon;
@@ -43,6 +44,7 @@ const GROUPS: NavGroup[] = [
     id: "ventes",
     label: "Ventes",
     links: [
+      { href: "/admin/support", label: "Support (chat)", icon: ChatIcon },
       { href: "/admin", label: "Clients", icon: UsersIcon },
       { href: "/admin/commandes", label: "Commandes", icon: ReceiptIcon },
       { href: "/admin/offres", label: "Offres", icon: TagIcon },
@@ -75,7 +77,16 @@ const GROUPS: NavGroup[] = [
 const ALL_LINKS = GROUPS.flatMap((g) => g.links);
 const STORAGE_KEY = "nx_admin_nav_closed";
 
-export default function AdminSidebar({ pendingOrders }: { pendingOrders: number }) {
+export default function AdminSidebar({
+  pendingOrders,
+  unreadSupport = 0,
+}: {
+  pendingOrders: number;
+  /** conversations du chat avec des messages client non lus */
+  unreadSupport?: number;
+}) {
+  const badgeFor = (href: string) =>
+    href === "/admin/commandes" ? pendingOrders : href === "/admin/support" ? unreadSupport : 0;
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   // Catégories repliées par l'admin (mémorisées dans le navigateur).
@@ -120,9 +131,7 @@ export default function AdminSidebar({ pendingOrders }: { pendingOrders: number 
       <Link key={l.href} href={l.href} className={active ? "active" : ""} onClick={close}>
         <Icon size={18} />
         <span>{l.label}</span>
-        {l.href === "/admin/commandes" && pendingOrders > 0 && (
-          <span className="admin-sidebar-badge">{pendingOrders}</span>
-        )}
+        {badgeFor(l.href) > 0 && <span className="admin-sidebar-badge">{badgeFor(l.href)}</span>}
       </Link>
     );
   };
@@ -131,7 +140,7 @@ export default function AdminSidebar({ pendingOrders }: { pendingOrders: number 
     GROUPS.map((g) => {
       const hasActive = g.links.some((l) => isActive(l.href));
       const isOpen = hasActive || !closed.has(g.id);
-      const badge = g.links.some((l) => l.href === "/admin/commandes") && pendingOrders > 0;
+      const badge = g.links.some((l) => badgeFor(l.href) > 0);
       return (
         <div key={g.id} className={`admin-nav-group${isOpen ? " is-open" : ""}`}>
           <button
@@ -167,7 +176,7 @@ export default function AdminSidebar({ pendingOrders }: { pendingOrders: number 
           <span />
           <span />
           <span />
-          {pendingOrders > 0 && current?.href !== "/admin/commandes" && (
+          {(pendingOrders > 0 || unreadSupport > 0) && current?.href !== "/admin/commandes" && (
             <span className="admin-burger-dot" aria-hidden="true" />
           )}
         </button>
