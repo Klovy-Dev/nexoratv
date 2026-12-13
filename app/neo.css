@@ -4,6 +4,25 @@
    l'espace admin garde app/globals.css tel quel.
    ========================================================================== */
 
+/* Drapeaux emoji : Windows n'en a pas (il affiche « FR », « GB »…). Police
+   Twemoji Country Flags (MIT, country-flag-emoji-polyfill 0.1.8), limitée aux
+   caractères des drapeaux par unicode-range : le reste du texte n'est pas touché. */
+@font-face {
+  font-family: "Twemoji Country Flags";
+  src: url("/fonts/TwemojiCountryFlags.woff2") format("woff2");
+  unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E,
+    U+E0073-E0074, U+E0077, U+E007F;
+  font-display: swap;
+}
+
+.neo,
+.neo button,
+.neo input,
+.neo select,
+.neo textarea {
+  font-family: "Twemoji Country Flags", var(--font-body), "Manrope", "Segoe UI", system-ui, sans-serif;
+}
+
 .neo {
   --bg:            #04050c;
   --bg-soft:       #080a17;
@@ -28,7 +47,7 @@
   --radius-sm:     12px;
   --maxw:          1200px;
   --header-h:      72px;
-  --font-neo:      var(--font-tech), "Chakra Petch", var(--font-display), sans-serif;
+  --font-neo:      "Twemoji Country Flags", var(--font-tech), "Chakra Petch", var(--font-display), sans-serif;
 
   position: relative;
   min-height: 100vh;
