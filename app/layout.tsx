@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Manrope } from "next/font/google";
+import { Bricolage_Grotesque, Chakra_Petch, Manrope } from "next/font/google";
 import "./globals.css";
+import "./neo.css";
 import SiteHeader from "@/components/SiteHeader";
 import SiteFooter from "@/components/SiteFooter";
 import SiteChrome from "@/components/SiteChrome";
@@ -12,6 +13,14 @@ import VisitTracker from "@/components/VisitTracker";
 const displayFont = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-display",
+  display: "swap",
+});
+
+// Titres « tech » du design néon des pages publiques (app/neo.css).
+const techFont = Chakra_Petch({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-tech",
   display: "swap",
 });
 
@@ -48,7 +57,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0c0f",
+  themeColor: "#04050c",
 };
 
 export default function RootLayout({
@@ -57,7 +66,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="fr" className={`${displayFont.variable} ${bodyFont.variable}`}>
+    <html lang="fr" className={`${displayFont.variable} ${bodyFont.variable} ${techFont.variable}`}>
       <body>
         <noscript>
           <style>{`.reveal{opacity:1 !important;transform:none !important}`}</style>

@@ -10,12 +10,16 @@ import { DISCORD_INVITE_URL, TELEGRAM_INVITE_URL } from "@/lib/community-links";
 
 const LINKS = [
   { href: "/", label: "Accueil" },
-  { href: "/commander", label: "Commander" },
+  { href: "/commander", label: "Offres" },
+  { href: "/tuto", label: "Installer" },
   { href: "/avis", label: "Avis" },
-  { href: "/contact", label: "Contact" },
+  { href: "/contact", label: "Aide" },
 ];
 
-const MORE_LINKS = [{ href: "/tuto", label: "Tuto" }];
+const MORE_LINKS = [
+  { href: "/telecharger", label: "Télécharger l'app" },
+  { href: "/concours", label: "Concours" },
+];
 
 const SOCIAL_LINKS = [
   { href: DISCORD_INVITE_URL, label: "Discord" },

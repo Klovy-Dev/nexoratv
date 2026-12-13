@@ -39,9 +39,11 @@ export default function SiteChrome({
     return <>{children}</>;
   }
 
+  // Pages publiques : design néon (app/neo.css), limité à `.neo`.
   if (bare) {
     return (
-      <>
+      <div className="neo">
+        <div className="neo-bg" aria-hidden="true" />
         <PartnerBanner />
         <main className="auth-shell">
           <aside className="auth-aside">
@@ -62,16 +64,17 @@ export default function SiteChrome({
           </aside>
           <div className="auth-panel">{children}</div>
         </main>
-      </>
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="neo">
+      <div className="neo-bg" aria-hidden="true" />
       <PartnerBanner />
       {header}
       <main>{children}</main>
       {footer}
-    </>
+    </div>
   );
 }

@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { DISCORD_INVITE_URL, TELEGRAM_INVITE_URL } from "@/lib/community-links";
 
 export default function SiteFooter() {
   return (
-    <footer className="site-footer">
+    <footer className="neo-footer">
       <div className="container">
-        <div className="footer-grid">
-          <div>
+        <div className="neo-footer-grid">
+          <div className="neo-footer-brand">
             <Link href="/" className="brand">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="NexoraTV" className="brand-logo" width={36} height={36} />
@@ -14,25 +15,34 @@ export default function SiteFooter() {
               </span>
             </Link>
             <p>
-              Le streaming nouvelle génération : simple, rapide et accessible sur
-              tous vos écrans.
+              Chaînes en direct, films et séries sur tous vos écrans. Activation
+              automatique, support 7j/7.
             </p>
+            <div className="neo-social">
+              <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer">
+                Discord
+              </a>
+              <a href={TELEGRAM_INVITE_URL} target="_blank" rel="noopener noreferrer">
+                Telegram
+              </a>
+            </div>
           </div>
-          <div className="footer-col">
-            <h5>Navigation</h5>
-            <Link href="/">Accueil</Link>
-            <Link href="/avis">Avis</Link>
-            <Link href="/tuto">Tuto</Link>
+          <div className="neo-footer-col">
+            <h5>NexoraTV</h5>
+            <Link href="/commander">Offres</Link>
+            <Link href="/tuto">Installer</Link>
             <Link href="/telecharger">Télécharger l&apos;app</Link>
-            <Link href="/contact">Contact</Link>
+            <Link href="/avis">Avis clients</Link>
+            <Link href="/concours">Concours</Link>
           </div>
-          <div className="footer-col">
+          <div className="neo-footer-col">
             <h5>Compte</h5>
             <Link href="/connexion">Connexion</Link>
             <Link href="/inscription">Inscription</Link>
-            <Link href="/profil">Mon profil</Link>
+            <Link href="/profil">Mon espace</Link>
+            <Link href="/contact">Aide &amp; contact</Link>
           </div>
-          <div className="footer-col">
+          <div className="neo-footer-col">
             <h5>Légal</h5>
             <Link href="/mentions-legales">Mentions légales</Link>
             <Link href="/confidentialite">Confidentialité</Link>
@@ -40,11 +50,11 @@ export default function SiteFooter() {
             <Link href="/cookies">Cookies</Link>
           </div>
         </div>
-        <div className="footer-bottom">
-          <span>
-            © {new Date().getFullYear()} NexoraTV. Tous droits réservés.
+        <div className="neo-footer-bottom">
+          <span>© {new Date().getFullYear()} NexoraTV. Tous droits réservés.</span>
+          <span className="neo-status">
+            <i aria-hidden="true" /> Activation automatique · Support 7j/7
           </span>
-          <span>TV • Digital • Web • Apps</span>
         </div>
       </div>
     </footer>
