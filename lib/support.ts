@@ -45,6 +45,26 @@ export interface ThreadView extends Thread {
   last_sender: "client" | "admin" | null;
 }
 
+/* ------------------------------------------------------------------ */
+/*  Horaires du support                                                */
+/* ------------------------------------------------------------------ */
+
+/** Horaires (heure de Paris) : SUPPORT_HOURS="9-23" par défaut. */
+export function supportHours(): { open: number; close: number } {
+  const m = /^(\d{1,2})-(\d{1,2})$/.exec(process.env.SUPPORT_HOURS ?? "");
+  return m ? { open: Number(m[1]), close: Number(m[2]) } : { open: 9, close: 23 };
+}
+
+export function parisHour(d = new Date()): number {
+  return Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" }).format(d));
+}
+
+export function supportOnline(d = new Date()): boolean {
+  const { open, close } = supportHours();
+  const h = parisHour(d);
+  return open <= close ? h >= open && h < close : h >= open || h < close;
+}
+
 export function newVisitorToken(): string {
   return randomBytes(24).toString("base64url");
 }
@@ -161,6 +181,34 @@ export async function addClientMessage(thread: Thread, body: string): Promise<Me
   // Une alerte par « rafale » : pas plus d'une toutes les 3 minutes par conversation.
   const quiet = !prev[0] || Date.now() - new Date(prev[0].created_at).getTime() > 3 * 60_000;
   if (quiet) await alertAdmin(thread, body);
+
+  // Hors horaires : réponse automatique (au plus une toutes les 12 h par conversation).
+  if (!supportOnline()) {
+    const recentAuto = (await sql`
+      SELECT 1 FROM support_messages
+      WHERE thread_id = ${thread.id} AND sender = 'admin' AND admin_id IS NULL
+        AND created_at > now() - interval '12 hours'
+      LIMIT 1
+    `) as unknown as unknown[];
+    if (recentAuto.length === 0) {
+      const { open } = supportHours();
+      await sql`
+        INSERT INTO support_messages (thread_id, sender, body, admin_id)
+        VALUES (${thread.id}, 'admin', ${
+          `Merci pour votre message 🙏 Notre équipe est actuellement hors ligne. ` +
+          `Nous vous répondons dès notre retour, à partir de ${open} h (heure de Paris). ` +
+          `En attendant, le centre d'aide répond à la plupart des questions : /aide`
+        }, NULL)
+      `;
+      await sql`UPDATE support_threads SET unread_client = unread_client + 1 WHERE id = ${thread.id}`;
+      if (thread.telegram_chat_id) {
+        await sendTelegram(
+          thread.telegram_chat_id,
+          `🌙 Notre équipe est actuellement hors ligne. Nous vous répondons dès notre retour, à partir de ${open} h (heure de Paris).`,
+        );
+      }
+    }
+  }
   return rows[0];
 }
 

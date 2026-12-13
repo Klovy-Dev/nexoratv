@@ -14,6 +14,7 @@ interface State {
   loggedIn: boolean;
   name: string;
   unread: number;
+  hours?: { online: boolean; open: number; close: number };
 }
 
 const TOPICS = [
@@ -50,7 +51,7 @@ export default function ChatWidget() {
       const res = await fetch(`/api/support?after=${lastId.current}${isOpen ? "&open=1" : ""}`, { cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      setState({ thread: data.thread, loggedIn: data.loggedIn, name: data.name, unread: data.unread });
+      setState({ thread: data.thread, loggedIn: data.loggedIn, name: data.name, unread: data.unread, hours: data.hours });
       if (data.messages?.length) {
         lastId.current = data.messages[data.messages.length - 1].id;
         setMessages((m) => [...m, ...data.messages.filter((x: Msg) => !m.some((y) => y.id === x.id))]);
@@ -121,8 +122,11 @@ export default function ChatWidget() {
             <img src="/logo.png" alt="" width={34} height={34} />
             <div>
               <strong>Support NexoraTV</strong>
-              <small>
-                <i aria-hidden="true" /> Nous vous répondons dès que possible
+              <small className={state.hours && !state.hours.online ? "is-off" : ""}>
+                <i aria-hidden="true" />
+                {!state.hours || state.hours.online
+                  ? "En ligne · réponse en général rapide"
+                  : `Hors ligne · retour à ${state.hours.open} h (heure de Paris)`}
               </small>
             </div>
             <button type="button" className="chat-x" aria-label="Fermer le chat" onClick={() => setOpen(false)}>

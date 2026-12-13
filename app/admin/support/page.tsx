@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { listThreads, threadById } from "@/lib/support";
 import ThreadPanel from "./ThreadPanel";
+import AutoRefresh from "@/components/AutoRefresh";
 
 export const metadata: Metadata = { title: "Support — Administration" };
 export const dynamic = "force-dynamic";
@@ -42,6 +43,7 @@ export default async function SupportAdminPage({
   return (
     <section>
       <div className="container">
+        <AutoRefresh seconds={15} />
         <div className="admin-tabs">
           {FILTERS.map(([f, label]) => (
             <Link key={f} href={`/admin/support?filtre=${f}`} className={f === filter ? "active" : ""}>

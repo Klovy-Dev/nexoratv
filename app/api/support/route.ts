@@ -9,6 +9,8 @@ import {
   markReadByClient,
   messagesOf,
   newVisitorToken,
+  supportHours,
+  supportOnline,
   threadForUser,
   threadForVisitor,
   tooManyMessages,
@@ -33,8 +35,9 @@ async function currentThread(req: NextRequest): Promise<{ thread: Thread | null;
 export async function GET(req: NextRequest) {
   const { thread, userId } = await currentThread(req);
   const user = userId ? await getCurrentUser() : null;
+  const hours = { online: supportOnline(), ...supportHours() };
   if (!thread) {
-    return NextResponse.json({ thread: null, messages: [], unread: 0, loggedIn: Boolean(user), name: user?.name ?? "" });
+    return NextResponse.json({ thread: null, messages: [], unread: 0, loggedIn: Boolean(user), name: user?.name ?? "", hours });
   }
   const after = Number(req.nextUrl.searchParams.get("after")) || 0;
   const open = req.nextUrl.searchParams.get("open") === "1";
@@ -46,6 +49,7 @@ export async function GET(req: NextRequest) {
     unread: open ? 0 : thread.unread_client,
     loggedIn: Boolean(user),
     name: user?.name ?? thread.name,
+    hours,
   });
 }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BoltIcon,
   CheckIcon,
@@ -77,14 +77,60 @@ const GROUPS: NavGroup[] = [
 const ALL_LINKS = GROUPS.flatMap((g) => g.links);
 const STORAGE_KEY = "nx_admin_nav_closed";
 
+/** Petit « ding » (Web Audio) quand un nouveau message arrive. */
+function ding() {
+  try {
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new Ctx();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(880, ctx.currentTime);
+    o.frequency.setValueAtTime(1320, ctx.currentTime + 0.12);
+    g.gain.setValueAtTime(0.0001, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
+    o.connect(g).connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.42);
+  } catch {
+    /* son indisponible (navigateur, autoplay) */
+  }
+}
+
 export default function AdminSidebar({
-  pendingOrders,
-  unreadSupport = 0,
+  pendingOrders: initialPending,
+  unreadSupport: initialUnread = 0,
 }: {
   pendingOrders: number;
   /** conversations du chat avec des messages client non lus */
   unreadSupport?: number;
 }) {
+  // Compteurs rafraîchis toutes les 20 s, avec un son quand un message arrive.
+  const [pendingOrders, setPending] = useState(initialPending);
+  const [unreadSupport, setUnread] = useState(initialUnread);
+  const lastUnread = useRef(initialUnread);
+  useEffect(() => setPending(initialPending), [initialPending]);
+  useEffect(() => {
+    setUnread(initialUnread);
+    lastUnread.current = initialUnread;
+  }, [initialUnread]);
+  useEffect(() => {
+    const tick = async () => {
+      if (document.visibilityState !== "visible") return;
+      const res = await fetch("/api/admin/counters", { cache: "no-store" }).catch(() => null);
+      if (!res?.ok) return;
+      const d = (await res.json()) as { pending: number; unread: number };
+      if (d.unread > lastUnread.current) ding();
+      lastUnread.current = d.unread;
+      setUnread(d.unread);
+      setPending(d.pending);
+      document.title = document.title.replace(/^\(\d+\) /, "");
+      if (d.unread > 0) document.title = `(${d.unread}) ${document.title}`;
+    };
+    const t = setInterval(tick, 20000);
+    return () => clearInterval(t);
+  }, []);
   const badgeFor = (href: string) =>
     href === "/admin/commandes" ? pendingOrders : href === "/admin/support" ? unreadSupport : 0;
   const pathname = usePathname();
