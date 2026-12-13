@@ -15,6 +15,7 @@ const MAINTENANCE_ALLOW = [
   "/connexion",
   "/maintenance",
   "/newsletter",
+  "/windows",
   "/api",
   "/apk",
   "/latest.apk",
