@@ -1,10 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import OfferCard, { KIND_FR } from "./OfferCard";
+import Link from "next/link";
+import OfferCard, { KIND_FR, monthlyCents } from "./OfferCard";
 import { groupByKind, groupByDuration, type OfferCardData } from "./offer-groups";
 
 type Tab = "normal" | "autres";
+
+/** Prix mensuel le plus élevé par nombre d'écrans : base de calcul des économies. */
+function baselines(cards: OfferCardData[]): Map<number, number> {
+  const map = new Map<number, number>();
+  for (const c of cards) {
+    const m = monthlyCents(c.offer);
+    if (m == null) continue;
+    const s = c.offer.included_screens;
+    map.set(s, Math.max(map.get(s) ?? 0, m));
+  }
+  return map;
+}
+
+function savePct(c: OfferCardData, base: Map<number, number>): number | null {
+  const m = monthlyCents(c.offer);
+  const b = base.get(c.offer.included_screens);
+  if (m == null || !b || m >= b) return null;
+  return Math.round((1 - m / b) * 100);
+}
 
 export default function CommanderTabs({
   normalCards,
@@ -16,35 +36,40 @@ export default function CommanderTabs({
   loggedIn: boolean;
 }) {
   const [tab, setTab] = useState<Tab>("normal");
+  const trials = normalCards.filter((c) => c.offer.price_cents === 0);
+  const paidNormal = normalCards.filter((c) => c.offer.price_cents > 0);
   const hasPacks = packCards.length > 0;
-  const cards = tab === "autres" && hasPacks ? packCards : normalCards;
+  const cards = tab === "autres" && hasPacks ? packCards : paidNormal;
+  const base = baselines([...paidNormal, ...packCards]);
   const maxPackScreens = Math.max(0, ...packCards.map((c) => c.offer.included_screens));
-
-  const tabs: { id: Tab; label: string; hint: string }[] = [
-    { id: "normal", label: "Formules normales", hint: "1 écran" },
-    {
-      id: "autres",
-      label: "Autres formules",
-      hint: maxPackScreens > 1 ? `Packs jusqu'à ${maxPackScreens} écrans` : "Packs multi-écrans",
-    },
-  ];
 
   return (
     <>
+      {trials.map((t) => (
+        <TrialBanner key={t.offer.id} card={t} loggedIn={loggedIn} />
+      ))}
+
       {hasPacks && (
-        <div className="plan-switch" role="tablist" aria-label="Type de formule">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-            >
-              <strong>{t.label}</strong>
-              <small>{t.hint}</small>
-            </button>
-          ))}
+        <div className="of-switch" role="tablist" aria-label="Type de formule">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "normal"}
+            onClick={() => setTab("normal")}
+          >
+            <strong>1 écran</strong>
+            <small>Formules solo</small>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "autres"}
+            onClick={() => setTab("autres")}
+          >
+            <strong>Multi-écrans</strong>
+            <small>{maxPackScreens > 1 ? `Packs jusqu'à ${maxPackScreens} écrans` : "Packs famille"}</small>
+          </button>
+          <span className="of-switch-glow" data-tab={tab} aria-hidden="true" />
         </div>
       )}
 
@@ -54,20 +79,60 @@ export default function CommanderTabs({
         </div>
       ) : (
         // key : repart de la durée par défaut à chaque changement d'onglet
-        <OfferGroups key={tab} cards={cards} loggedIn={loggedIn} />
+        <OfferGroups key={tab} cards={cards} loggedIn={loggedIn} base={base} />
       )}
     </>
   );
 }
 
-function OfferGroups({ cards, loggedIn }: { cards: OfferCardData[]; loggedIn: boolean }) {
+function TrialBanner({ card, loggedIn }: { card: OfferCardData; loggedIn: boolean }) {
+  const { offer, trialLocked, alreadyPending } = card;
+  const href = loggedIn ? `/commander/${offer.id}` : `/connexion?next=/commander/${offer.id}`;
+  return (
+    <div className={`of-trial${trialLocked ? " is-locked" : ""}`}>
+      <div className="of-trial-badge" aria-hidden="true">
+        <strong>24</strong>
+        <span>heures</span>
+      </div>
+      <div className="of-trial-body">
+        <span className="eyebrow">Essai gratuit</span>
+        <h2>Testez NexoraTV pendant {offer.duration_label || "24 heures"}</h2>
+        <p>
+          {offer.tagline || "Toutes les chaînes, films et séries"} — sans carte
+          bancaire, activé immédiatement. Une seule fois par personne.
+        </p>
+      </div>
+      <div className="of-trial-cta">
+        {trialLocked ? (
+          <span className="of-note">Essai déjà utilisé</span>
+        ) : alreadyPending ? (
+          <Link href="/profil" className="btn btn-ghost">Suivre ma demande</Link>
+        ) : (
+          <Link href={href} className="btn btn-primary btn-lg">
+            Activer mon essai
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function OfferGroups({
+  cards,
+  loggedIn,
+  base,
+}: {
+  cards: OfferCardData[];
+  loggedIn: boolean;
+  base: Map<number, number>;
+}) {
   const groups = groupByKind(cards);
   return (
     <>
       {groups.map(([kind, list]) => (
-        <div key={kind} className="plan-section">
-          {groups.length > 1 && <h2 className="plan-kind-title">{KIND_FR[kind]}</h2>}
-          <KindOffers cards={list} loggedIn={loggedIn} />
+        <div key={kind} className="of-section">
+          {groups.length > 1 && <h2 className="of-kind">{KIND_FR[kind]}</h2>}
+          <KindOffers cards={list} loggedIn={loggedIn} base={base} />
         </div>
       ))}
     </>
@@ -75,12 +140,20 @@ function OfferGroups({ cards, loggedIn }: { cards: OfferCardData[]; loggedIn: bo
 }
 
 /**
- * Si plusieurs formules partagent une même durée (packs Confort / Premium /
- * Famille en 12, 24, 36 mois), on affiche un sélecteur de durée et seulement
- * les cartes de la durée choisie. Sinon (une offre par durée), toutes les
- * cartes tiennent dans une seule grille triée par prix.
+ * Si plusieurs formules partagent une même durée (packs Duo / Trio / Famille
+ * en 1, 2, 3 ans), on affiche un sélecteur de durée et seulement les cartes de
+ * la durée choisie. Sinon (une offre par durée), toutes les cartes tiennent
+ * dans une seule grille triée par prix.
  */
-function KindOffers({ cards, loggedIn }: { cards: OfferCardData[]; loggedIn: boolean }) {
+function KindOffers({
+  cards,
+  loggedIn,
+  base,
+}: {
+  cards: OfferCardData[];
+  loggedIn: boolean;
+  base: Map<number, number>;
+}) {
   const durationGroups = groupByDuration(cards);
   const useSwitcher =
     durationGroups.length > 1 && durationGroups.some(([, list]) => list.length > 1);
@@ -98,7 +171,8 @@ function KindOffers({ cards, loggedIn }: { cards: OfferCardData[]; loggedIn: boo
   return (
     <>
       {useSwitcher && (
-        <div className="plan-durations" role="group" aria-label="Durée d'abonnement">
+        <div className="of-durations" role="group" aria-label="Durée d'abonnement">
+          <span>Durée</span>
           {durationGroups.map(([d]) => (
             <button
               key={d || "_"}
@@ -111,7 +185,7 @@ function KindOffers({ cards, loggedIn }: { cards: OfferCardData[]; loggedIn: boo
           ))}
         </div>
       )}
-      <div className="plan-grid">
+      <div className={`of-grid of-grid-${Math.min(visible.length, 5)}`}>
         {visible.map((c) => (
           <OfferCard
             key={c.offer.id}
@@ -119,6 +193,7 @@ function KindOffers({ cards, loggedIn }: { cards: OfferCardData[]; loggedIn: boo
             loggedIn={loggedIn}
             alreadyPending={c.alreadyPending}
             trialLocked={c.trialLocked}
+            savePct={savePct(c, base)}
           />
         ))}
       </div>

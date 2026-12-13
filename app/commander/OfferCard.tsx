@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { formatPrice } from "@/lib/validation";
 import type { Offer, ProviderKind } from "@/lib/types";
-import { CheckIcon, LockIcon, MonitorIcon, UsersIcon } from "@/components/icons";
 
 export const KIND_FR: Record<ProviderKind, string> = {
   line: "Ligne M3U",
@@ -10,7 +9,7 @@ export const KIND_FR: Record<ProviderKind, string> = {
 };
 
 /** Nombre de mois porté par le libellé de durée (« 12 mois », « 2 ans »…), sinon null. */
-function durationMonths(label: string): number | null {
+export function durationMonths(label: string): number | null {
   const months = /(\d+)\s*mois/i.exec(label);
   if (months) return Number(months[1]);
   const years = /(\d+)\s*ans?\b/i.exec(label);
@@ -18,114 +17,119 @@ function durationMonths(label: string): number | null {
   return null;
 }
 
+/** Prix mensuel équivalent (centimes), ou null si la durée n'est pas en mois / années. */
+export function monthlyCents(offer: Offer): number | null {
+  const m = offer.duration_label ? durationMonths(offer.duration_label) : null;
+  return m && offer.price_cents > 0 ? offer.price_cents / m : null;
+}
+
 export default function OfferCard({
   offer,
   loggedIn,
   alreadyPending,
   trialLocked,
+  savePct,
 }: {
   offer: Offer;
   loggedIn: boolean;
   alreadyPending: boolean;
   trialLocked: boolean;
+  /** économie en % par rapport à la formule la plus chère au mois (même nombre d'écrans) */
+  savePct?: number | null;
 }) {
   const orderHref = loggedIn
     ? `/commander/${offer.id}`
     : `/connexion?next=/commander/${offer.id}`;
   const featured = Boolean(offer.badge);
   const months = offer.duration_label ? durationMonths(offer.duration_label) : null;
-  const perMonth = months && months > 1 ? offer.price_cents / months : null;
+  const perMonth = monthlyCents(offer);
   const screens = offer.included_screens;
 
   return (
     <article
-      className={`plan-card${featured ? " plan-card--featured" : ""}${
-        trialLocked ? " plan-card--locked" : ""
-      }`}
+      className={`of-card${featured ? " is-featured" : ""}${trialLocked ? " is-locked" : ""}`}
     >
-      {featured && <span className="plan-ribbon">{offer.badge}</span>}
+      {featured && <span className="of-ribbon">{offer.badge}</span>}
 
-      <header className="plan-head">
-        <div className="plan-meta">
-          <span>{KIND_FR[offer.kind]}</span>
-          {offer.duration_label && <span className="plan-duration">{offer.duration_label}</span>}
+      <header className="of-card-head">
+        <div className="of-chips">
+          {offer.duration_label && <span className="of-chip is-time">{offer.duration_label}</span>}
+          {screens > 1 && <span className="of-chip">{screens} écrans</span>}
+          {savePct != null && savePct >= 5 && <span className="of-chip is-save">-{savePct} %</span>}
         </div>
         <h3>{offer.title}</h3>
-        {offer.tagline && <p className="plan-tagline">{offer.tagline}</p>}
+        {offer.tagline && <p className="of-tagline">{offer.tagline}</p>}
       </header>
 
-      <div className="plan-price">
-        {offer.allow_screens && <span className="plan-from">À partir de</span>}
-        <div className="plan-amount">
-          <strong>{offer.price_cents === 0 ? "Gratuit" : formatPrice(offer.price_cents)}</strong>
-          {offer.compare_at_cents != null && offer.compare_at_cents > offer.price_cents && (
-            <del>{formatPrice(offer.compare_at_cents)}</del>
-          )}
-        </div>
-        {offer.duration_label && (
-          <span className="plan-period">
-            pour {offer.duration_label}
-            {perMonth != null && offer.price_cents > 0 && (
-              <>
-                {" "}· soit <b>{formatPrice(Math.round(perMonth))}/mois</b>
-              </>
-            )}
-          </span>
+      <div className="of-price">
+        {perMonth != null && months && months > 1 ? (
+          <>
+            <div className="of-price-main">
+              <strong>{formatPrice(Math.round(perMonth))}</strong>
+              <span>/ mois</span>
+            </div>
+            <p className="of-price-sub">
+              {offer.allow_screens && "À partir de "}
+              <b>{formatPrice(offer.price_cents)}</b> pour {offer.duration_label}
+              {offer.compare_at_cents != null && offer.compare_at_cents > offer.price_cents && (
+                <del>{formatPrice(offer.compare_at_cents)}</del>
+              )}
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="of-price-main">
+              <strong>{offer.price_cents === 0 ? "Gratuit" : formatPrice(offer.price_cents)}</strong>
+              {months === 1 ? (
+                <span>/ mois</span>
+              ) : (
+                offer.duration_label && <span>/ {offer.duration_label}</span>
+              )}
+            </div>
+            <p className="of-price-sub">
+              {offer.compare_at_cents != null && offer.compare_at_cents > offer.price_cents ? (
+                <del>{formatPrice(offer.compare_at_cents)}</del>
+              ) : (
+                "Paiement unique, sans engagement"
+              )}
+            </p>
+          </>
         )}
       </div>
 
-      <ul className="plan-feats">
+      <ul className="of-feats">
         <li>
-          <MonitorIcon size={18} />
           <span>
-            <strong>
-              {screens} écran{screens > 1 ? "s" : ""}
-            </strong>{" "}
-            inclus
+            <strong>{screens} écran{screens > 1 ? "s" : ""}</strong> en simultané
           </span>
         </li>
         {offer.allow_screens && (
           <li>
-            <UsersIcon size={18} />
             <span>
-              Jusqu&apos;à {offer.max_screens} écrans, dès +
-              {formatPrice(offer.extra_screen_cents)} par écran
+              Jusqu&apos;à {offer.max_screens} écrans, dès +{formatPrice(offer.extra_screen_cents)}
             </span>
           </li>
         )}
+        <li><span>Chaînes, films, séries &amp; replay</span></li>
         <li>
-          <LockIcon size={18} />
-          <span>
-            {offer.is_adult
-              ? "Chaînes adultes incluses, désactivables à la commande"
-              : "Sans chaînes adultes"}
-          </span>
+          <span>{offer.is_adult ? "Chaînes adultes désactivables" : "Sans chaînes adultes"}</span>
         </li>
-        <li>
-          <CheckIcon size={18} />
-          <span>Identifiants dans votre espace client après validation</span>
-        </li>
+        <li><span>Activation automatique</span></li>
       </ul>
 
-      <div className="plan-cta">
+      <div className="of-cta">
         {trialLocked ? (
-          <p className="flash flash-info">
-            Essai déjà utilisé — une seule fois par compte.
-          </p>
+          <p className="of-note">Essai déjà utilisé — une seule fois par compte.</p>
         ) : alreadyPending ? (
-          <p className="flash flash-info">
-            Commande déjà en attente — suivez-la dans{" "}
-            <Link href="/profil" style={{ color: "var(--text)" }}>
-              votre profil
-            </Link>
-            .
+          <p className="of-note">
+            Commande en attente — <Link href="/profil">suivre dans mon espace</Link>
           </p>
         ) : (
           <Link
             href={orderHref}
             className={`btn btn-block ${featured ? "btn-primary" : "btn-ghost"}`}
           >
-            Commander
+            Choisir
           </Link>
         )}
       </div>

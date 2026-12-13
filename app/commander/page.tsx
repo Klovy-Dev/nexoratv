@@ -74,19 +74,28 @@ export default async function CommanderPage({
   const packCards = cardData.filter((c) => c.offer.included_screens > 1);
 
   return (
-    <>
-      <section className="page-hero">
+    <div className="of-page">
+      <section className="of-hero">
         <div className="container">
           <span className="eyebrow">Abonnements</span>
-          <h1>Choisissez votre formule</h1>
-          <p className="lead" style={{ marginInline: "auto" }}>
-            Après validation de votre commande, vos identifiants sont générés
-            automatiquement et apparaissent dans votre espace client.
+          <h1>
+            Choisissez votre <span className="neon-text">formule</span>
+          </h1>
+          <p className="lead">
+            Toutes les chaînes, films et séries dans chaque offre. Vos
+            identifiants sont générés automatiquement et arrivent dans votre
+            espace client.
           </p>
+          <ul className="of-trust">
+            <li>⚡ Activation automatique</li>
+            <li>🔓 Sans engagement</li>
+            <li>💳 Carte, PayPal, Bitcoin</li>
+            <li>💬 Support 7j/7</li>
+          </ul>
         </div>
       </section>
 
-      <section style={{ paddingTop: 0 }}>
+      <section className="of-body">
         <div className="container">
           {done && (
             <div className="flash flash-success" style={{ marginBottom: 28 }}>
@@ -127,9 +136,30 @@ export default async function CommanderPage({
               <CommanderTabs normalCards={normalCards} packCards={packCards} loggedIn={Boolean(user)} />
             </>
           )}
+
+          <div className="of-assure">
+            <div>
+              <strong>Paiement sécurisé</strong>
+              <span>Carte via Stripe, PayPal ou Bitcoin. Aucune donnée bancaire stockée chez nous.</span>
+            </div>
+            <div>
+              <strong>Accès immédiat</strong>
+              <span>Vos identifiants apparaissent dans votre espace dès la commande validée.</span>
+            </div>
+            <div>
+              <strong>Prolongez quand vous voulez</strong>
+              <span>Renouvelez depuis votre espace client, sans perdre vos réglages.</span>
+            </div>
+            <div>
+              <strong>Une question ?</strong>
+              <span>
+                <Link href="/contact">Écrivez-nous</Link>, on vous répond rapidement.
+              </span>
+            </div>
+          </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }
 
