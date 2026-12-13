@@ -68,7 +68,7 @@ export default async function CataloguePage({
               <div className="home-stat"><strong className="neon-text">{fmt(stats.live)}</strong><span>chaînes en direct</span></div>
               <div className="home-stat"><strong className="neon-text">{fmt(stats.movie)}</strong><span>films</span></div>
               <div className="home-stat"><strong className="neon-text">{fmt(stats.series)}</strong><span>séries</span></div>
-              <div className="home-stat"><strong className="neon-text">{cats.length}+</strong><span>pays et thèmes</span></div>
+              <div className="home-stat"><strong className="neon-text">{countries.length}</strong><span>pays et langues</span></div>
             </div>
           )}
         </div>
