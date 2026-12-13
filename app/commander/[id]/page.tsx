@@ -78,7 +78,8 @@ export default async function OrderStepPage({
   let trialRefused: string | null = null;
   let needEmailCode = false;
   let userEmail = "";
-  if (isFreeOffer && !trialLocked && isTrialPackage(catalog, offer.goldenott_package_id)) {
+  // Toute offre à 0 € est contrôlée, même si le catalogue GoldenOTT est injoignable.
+  if (isFreeOffer && !trialLocked) {
     const ip = await clientIp();
     if (await trialBlockedForIp(ip)) {
       trialRefused = "Cet essai gratuit a déjà été utilisé depuis votre connexion.";

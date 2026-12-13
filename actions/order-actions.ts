@@ -46,6 +46,7 @@ import {
 } from "@/lib/vouchers";
 import type { GoldenottCatalog } from "@/lib/goldenott-catalog";
 import { checkTrialGuard, markTrialUsed, parseDevice } from "@/lib/trial-guard";
+import { isFrenchOnly, prefsFromForm } from "@/lib/content-prefs";
 
 /**
  * Bon cadeau choisi par le client (champ `voucher_id`, facultatif) : vérifie
@@ -197,7 +198,7 @@ export async function createOrderAction(
   const offerId = Number(formData.get("offer_id")) || 0;
   const customerNote = str(formData.get("customer_note")).slice(0, 500);
   const wantAdult = formData.get("want_adult") === "on";
-  const wantFrench = formData.get("want_french") === "on";
+  let wantFrench = formData.get("want_french") === "on";
   let mac = str(formData.get("mac"));
 
   const offer = await offerById(offerId);
@@ -224,7 +225,9 @@ export async function createOrderAction(
   // définitif, indépendant du compte utilisé).
   // Puis (lib/trial-guard.ts) : e-mail confirmé et non jetable, une fois par
   // boîte e-mail réelle et par appareil, pas de VPN / proxy.
-  const isFreeTrial = isTrial && offerPriceCents(offer, offer.included_screens || 1) === 0;
+  // Toute offre à 0 € est traitée comme un essai, même si le catalogue
+  // GoldenOTT est momentanément injoignable (isTrial serait alors faux).
+  const isFreeTrial = offerPriceCents(offer, offer.included_screens || 1) === 0;
   const device = parseDevice(str(formData.get("device_id")), str(formData.get("device_fp")));
   if (isFreeTrial) {
     const ip = await clientIp();
@@ -241,6 +244,11 @@ export async function createOrderAction(
     }
     if (guard) return { fieldErrors: [guard.message] };
   }
+
+  // Langues choisies pour les chaînes / films / séries (hors essai). Tout en
+  // français = template « French », comme l'ancienne case « français uniquement ».
+  const contentPrefs = isTrial || isFreeTrial ? null : prefsFromForm(formData);
+  if (contentPrefs && isFrenchOnly(contentPrefs)) wantFrench = true;
 
   if (offer.kind === "mag") {
     if (!mac) return { fieldErrors: ["Renseignez l'adresse MAC de votre boîtier."] };
@@ -299,13 +307,15 @@ export async function createOrderAction(
     INSERT INTO iptv_orders
       (user_id, offer_id, kind, title, price_cents, package_id, template_id,
        dns_domain_id, max_connections, is_adult, want_adult, want_french, no_adult, mac,
-       customer_note, status, credit_applied_cents, payment_provider, voucher_discount_cents)
+       customer_note, status, credit_applied_cents, payment_provider, voucher_discount_cents,
+       content_prefs)
     VALUES
       (${user.id}, ${offer.id}, ${offer.kind}, ${offer.title}, ${netPriceCents},
        ${offer.goldenott_package_id}, ${offer.goldenott_template_id},
        ${offer.dns_domain_id}, ${screens}, ${offer.is_adult}, ${wantAdult},
        ${wantFrench}, ${noAdult}, ${offer.kind === "mag" ? mac : null}, ${customerNote},
-       'awaiting_payment', ${creditApplied}, ${paymentMethod}, ${voucher.discountCents})
+       'awaiting_payment', ${creditApplied}, ${paymentMethod}, ${voucher.discountCents},
+       ${contentPrefs ? JSON.stringify(contentPrefs) : null}::text::jsonb)
     RETURNING id
   `) as unknown as { id: number }[];
   const orderId = rows[0].id;
@@ -323,7 +333,7 @@ export async function createOrderAction(
   // on valide directement, quel que soit le moyen de paiement choisi.
   if (chargeCents <= 0) {
     await fulfillPaidOrder(orderId);
-    if (isTrial) {
+    if (isTrial || isFreeTrial) {
       await markTrialUsedByIp(await clientIp(), orderId);
       if (user.role !== "admin") await markTrialUsed(user.id, orderId, device);
     }

@@ -10,6 +10,7 @@ import ConfirmSubmit from "@/components/ConfirmSubmit";
 import { confirmBitcoinPaymentAction } from "@/actions/order-actions";
 import { mempoolAddressUrl, mempoolTxUrl, satsToBtc, sweepBitcoinOrders } from "@/lib/bitcoin";
 import type { OrderView, ProviderKind } from "@/lib/types";
+import { isEverything, prefsFromDb, prefsSummary } from "@/lib/content-prefs";
 
 export const metadata: Metadata = { title: "Commandes — Administration" };
 export const dynamic = "force-dynamic";
@@ -250,6 +251,19 @@ function OrderCard({
             </span>
           </div>
         )}
+        {(() => {
+          const prefs = prefsFromDb(order.content_prefs);
+          return (
+            prefs && (
+              <div className="sub-admin-field">
+                <span className="k">Langues choisies</span>
+                <span className="v" style={{ fontFamily: "inherit" }}>
+                  {isEverything(prefs) ? "Tout le catalogue" : prefsSummary(prefs)}
+                </span>
+              </div>
+            )
+          );
+        })()}
         {order.customer_note && (
           <div className="sub-admin-field">
             <span className="k">Message client</span>

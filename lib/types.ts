@@ -169,6 +169,8 @@ export interface Order {
   want_french: boolean;
   /** le client a coché « exclure les chaînes adultes » (offre is_adult=true) */
   no_adult: boolean;
+  /** langues choisies à la commande (lib/content-prefs.ts) ; null = non renseigné */
+  content_prefs: unknown;
   mac: string | null;
   renew_sub_id: number | null;
   status: OrderStatus;

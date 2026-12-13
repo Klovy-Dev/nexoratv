@@ -15,6 +15,7 @@ import { notifyOrderWebhook } from "@/lib/discord-webhook";
 import { formatPrice } from "@/lib/validation";
 import type { OrderView } from "@/lib/types";
 import { applyVoucherAfterFulfillment } from "@/lib/vouchers";
+import { isEverything, prefsFromDb, prefsSummary } from "@/lib/content-prefs";
 
 /**
  * Provisioning automatique déclenché par le webhook Stripe une fois le
@@ -136,6 +137,18 @@ async function fulfillRenewal(order: OrderView): Promise<void> {
   });
 }
 
+/**
+ * Note de la ligne sur le panel GoldenOTT : langues choisies à la commande
+ * (à appliquer sur les bouquets) + message du client.
+ */
+function provisioningNote(order: OrderView): string {
+  const prefs = prefsFromDb(order.content_prefs);
+  const parts: string[] = [];
+  if (prefs && !isEverything(prefs)) parts.push(`Langues — ${prefsSummary(prefs)}`);
+  if (order.customer_note) parts.push(order.customer_note);
+  return parts.join("\n");
+}
+
 async function fulfillNewOrder(order: OrderView): Promise<void> {
   const catalog = await loadGoldenottCatalog();
   const isTrial = Boolean(
@@ -156,7 +169,7 @@ async function fulfillNewOrder(order: OrderView): Promise<void> {
       isAdult,
       isTrial,
       label: order.title,
-      note: order.customer_note,
+      note: provisioningNote(order),
       actor: "stripe",
       username: creds?.username,
       password: creds?.password,

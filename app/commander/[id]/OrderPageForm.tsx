@@ -9,6 +9,7 @@ import { offerPriceCents, type FormState } from "@/lib/types";
 import { LockIcon } from "@/components/icons";
 import VoucherPicker from "@/components/VoucherPicker";
 import DeviceFields from "@/components/DeviceFields";
+import ContentPicker from "@/components/ContentPicker";
 import { voucherDiscountCents, type UsableVoucher } from "@/lib/voucher-format";
 
 const initial: FormState = {};
@@ -60,6 +61,8 @@ export default function OrderPageForm({
   }
 
   const isFree = total <= 0;
+  // Essai 24 h : pas de menu de langues (seulement « français uniquement »).
+  const isTrialOffer = offer.price_cents === 0;
 
   return (
     <form action={action} className="panel order-form">
@@ -89,16 +92,20 @@ export default function OrderPageForm({
             </span>
           </label>
         )}
-        <label className="order-option">
-          <input type="checkbox" name="want_french" />
-          <span>
-            <strong>Uniquement le contenu français</strong>
-            <small>
-              Seulement les chaînes, films et séries en français.
-            </small>
-          </span>
-        </label>
+        {isTrialOffer && (
+          <label className="order-option">
+            <input type="checkbox" name="want_french" />
+            <span>
+              <strong>Uniquement le contenu français</strong>
+              <small>
+                Seulement les chaînes, films et séries en français.
+              </small>
+            </span>
+          </label>
+        )}
       </div>
+
+      {!isTrialOffer && <ContentPicker />}
 
       {showScreens && (
         <div className="form-group">

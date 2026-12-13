@@ -66,7 +66,7 @@ let schemaReady: Promise<void> | null = null;
  * dans `ensureMigrations`. Tant que la base est déjà à cette version, on
  * saute entièrement le bloc DDL au démarrage (≈ 2 requêtes au lieu de 30).
  */
-const SCHEMA_VERSION = 27;
+const SCHEMA_VERSION = 28;
 
 async function readSchemaVersion(raw: SqlTag): Promise<number> {
   try {
@@ -580,6 +580,11 @@ async function ensureMigrations(raw: SqlTag): Promise<void> {
     GROUP BY 2
     ON CONFLICT (kind, value) DO NOTHING
   `;
+
+  /* ---------- v28 : langues choisies à la commande (lib/content-prefs.ts) ---------- */
+
+  // { live: ["fr","en"], movies: [], series: ["fr"] } — liste vide = tout.
+  await raw`ALTER TABLE iptv_orders ADD COLUMN IF NOT EXISTS content_prefs JSONB`;
 
   await raw`
     INSERT INTO app_meta (key, value)
