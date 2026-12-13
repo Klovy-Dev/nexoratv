@@ -104,6 +104,10 @@ export default async function ProfilPage({
         ] as const;
       })()
     : ([[], null] as const);
+  // Un abonnement d'essai 24 h ne se prolonge pas (cf. createRenewalOrderAction).
+  const isTrialSub = (s: { is_trial: boolean; package_id: number | null }) =>
+    s.is_trial ||
+    Boolean(renewCatalog && s.package_id != null && isTrialPackage(renewCatalog, s.package_id));
   // Bons cadeaux utilisables sur une prolongation.
   const usableVouchers = canRenew ? await usableVouchersForUser(user.id) : [];
   const voucherIdsFor = (packageId: number): number[] => {
@@ -256,7 +260,15 @@ export default async function ProfilPage({
                   )}
                 </div>
 
-                {canRenew && !(sub.provider === "goldenott" && sub.provider_ref) && (
+                {isTrialSub(sub) ? (
+                  <p className="muted" style={{ fontSize: "0.85rem", marginTop: 14 }}>
+                    Un essai gratuit ne peut pas être prolongé.{" "}
+                    <Link href="/commander" style={{ color: "var(--text)" }}>
+                      Choisissez une offre
+                    </Link>{" "}
+                    pour continuer à regarder NexoraTV.
+                  </p>
+                ) : canRenew && !(sub.provider === "goldenott" && sub.provider_ref) && (
                   <p className="muted" style={{ fontSize: "0.85rem", marginTop: 14 }}>
                     Pour prolonger cet abonnement,{" "}
                     <Link href="/contact" style={{ color: "var(--text)" }}>
@@ -265,7 +277,7 @@ export default async function ProfilPage({
                     .
                   </p>
                 )}
-                {sub.provider === "goldenott" && sub.provider_ref && (
+                {sub.provider === "goldenott" && sub.provider_ref && !isTrialSub(sub) && (
                   <RenewForm
                     subId={sub.id}
                     pending={renewingSubIds.has(sub.id)}

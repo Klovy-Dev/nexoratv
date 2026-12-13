@@ -389,6 +389,18 @@ export async function createRenewalOrderAction(
   // Un essai ne sert pas à prolonger : il remettrait l'abonnement en
   // statut d'essai (purgé à son échéance) pour 0 €.
   const catalog = await loadGoldenottCatalog();
+  // Et un abonnement d'essai 24 h ne se prolonge pas : le client commande
+  // une offre (nouvel abonnement).
+  if (
+    sub.is_trial ||
+    (sub.package_id != null && isTrialPackage(catalog, sub.package_id))
+  ) {
+    return {
+      fieldErrors: [
+        "Un essai gratuit ne peut pas être prolongé. Choisissez une offre sur la page Offres.",
+      ],
+    };
+  }
   if (isTrialPackage(catalog, offer.goldenott_package_id)) {
     return { fieldErrors: ["Choisissez une durée de renouvellement valide."] };
   }
