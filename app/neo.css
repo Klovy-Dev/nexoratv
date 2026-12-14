@@ -1429,7 +1429,8 @@
   border: 1px solid var(--border-strong); background: rgba(12, 14, 32, 0.7); color: var(--text-muted);
 }
 .hc-topics button.is-on { color: #fff; border-color: rgba(139, 92, 246, 0.9); background: rgba(139, 92, 246, 0.2); box-shadow: 0 0 16px -4px rgba(139, 92, 246, 0.9); }
-.hc-section + .hc-section { margin-top: 34px; }
+.hc .hc-section { padding: 0; }
+.hc-section + .hc-section { margin-top: 28px; }
 .hc-section h2 { font-size: 1.2rem; margin-bottom: 12px; }
 .hc-section .home-faq { max-width: none; }
 .hc-link { color: var(--cyan); font-weight: 600; }
