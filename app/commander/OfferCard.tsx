@@ -65,12 +65,11 @@ export default function OfferCard({
         {perMonth != null && months && months > 1 ? (
           <>
             <div className="of-price-main">
-              <strong>{formatPrice(Math.round(perMonth))}</strong>
-              <span>/ mois</span>
+              <strong>{formatPrice(offer.price_cents)}</strong>
+              <span>/ {offer.duration_label}</span>
             </div>
             <p className="of-price-sub">
-              {offer.allow_screens && "À partir de "}
-              <b>{formatPrice(offer.price_cents)}</b> pour {offer.duration_label}
+              soit {offer.allow_screens && "dès "}<b>{formatPrice(Math.round(perMonth))}</b> / mois
               {offer.compare_at_cents != null && offer.compare_at_cents > offer.price_cents && (
                 <del>{formatPrice(offer.compare_at_cents)}</del>
               )}
